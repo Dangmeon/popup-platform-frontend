@@ -50,6 +50,7 @@ import AdminProducts from './pages/admin/AdminProducts'
 import AdminPopups from './pages/admin/AdminPopups'
 import AdminVisits from './pages/admin/AdminVisits.jsx'
 import AdminQnas from './pages/admin/AdminQnas.jsx'
+import AdminCoupons from './pages/admin/AdminCoupons.jsx'
 import ReservationCancelledDialog from './components/reservation/ReservationCancelledDialog.jsx'
 
 import ManagerCenter from './pages/manager/ManagerCenter.jsx'
@@ -1132,6 +1133,7 @@ function App() {
           <Route path="waiting" element={<Navigate to="/admin/visits?tab=waiting" replace />} />
           <Route path="visits" element={<AdminVisits />} />
           <Route path="qnas" element={<AdminQnas />} />
+          <Route path="coupons" element={<AdminCoupons />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

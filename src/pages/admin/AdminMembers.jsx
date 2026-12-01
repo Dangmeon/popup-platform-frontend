@@ -5,6 +5,8 @@ import './AdminMembers.css'
 
 const memberRoles = { USER: '일반 회원', ADMIN: '관리자', MANAGER: '매니저' }
 
+const rolePriority = { ADMIN: 0, MANAGER: 1 }
+
 function AdminMembers() {
   const [allMembers, setAllMembers] = useState([])
   const [listLoading, setListLoading] = useState(true)
@@ -32,11 +34,11 @@ function AdminMembers() {
     return () => controller.abort()
   }, [listRetryKey])
 
-  // 이름·이메일 검색 및 회원번호 정렬
+  // 이름·이메일 검색 및 권한 우선 정렬
   const query = keyword.trim().toLowerCase()
   const members = allMembers.filter(({name, email}) =>
     String(name ?? '').toLowerCase().includes(query) || String(email ?? '').toLowerCase().includes(query)
-  ).sort((a, b) => a.memberId - b.memberId)
+  ).sort((a, b) => (rolePriority[a.role] ?? 2) - (rolePriority[b.role] ?? 2) || b.memberId - a.memberId)
 
   // 회원 관리 화면
   return (
