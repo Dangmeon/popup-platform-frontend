@@ -56,10 +56,10 @@ export default function AdminOrders() {
     const interval = setInterval(load, 30000)
     return () => { active = false; clearInterval(interval) }
   }, [retry])
-  // 주문번호 오름차순
+  // 주문번호 내림차순
   const filtered = (orders || [])
     .filter(row => row.status === status)
-    .sort((a, b) => a.orderId - b.orderId)
+    .sort((a, b) => b.orderId - a.orderId)
   return <section>
     <div className="admin-page-heading"><div><h2>주문 관리</h2><p>결제 대기와 결제 완료 주문을 확인하세요.</p></div><button className="admin-chart-select" disabled={loading} onClick={() => setRetry(v => v + 1)}>새로고침</button></div>
     {/* 주문 상태별 목록 전환 */}

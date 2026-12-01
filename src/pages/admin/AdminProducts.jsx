@@ -228,7 +228,7 @@ function AdminProducts() {
       product.popupOpStatus !== 'CANCELLED' && product.saleStatus !== 'ENDED'
     )
         .sort((a, b) => a.stock - b.stock || a.prdId - b.prdId)
-    : [...products].sort((a, b) => a.prdId - b.prdId)
+    : [...products].sort((a, b) => b.prdId - a.prdId)
 
   // 등록 화면 열기
   function handleOpenCreate() {
