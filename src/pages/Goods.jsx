@@ -92,7 +92,7 @@ export default function Goods() {
   const [params, setParams] = useSearchParams()
   const popup = params.get('popup') || 'all'
   const [category, setCategory] = useState('전체')
-  const [saleFilter, setSaleFilter] = useState('ALL')
+  const [saleFilter, setSaleFilter] = useState('ON_SALE')
   const [bannerIdx, setBannerIdx] = useState(0)
   const [goods, setGoods] = useState([])
   const [loading, setLoading] = useState(true)

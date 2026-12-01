@@ -348,6 +348,9 @@ export default function Checkout() {
                     backgroundColor: '#eef2ea',
                     color: '#293323',
                     border: '1px solid #68754B',
+                    borderRadius: '10px',
+                    padding: '8px 14px',
+                    fontSize: '13px',
                     fontWeight: 700,
                     cursor: loadingRecent || paying ? 'not-allowed' : 'pointer',
                   }}
@@ -386,7 +389,7 @@ export default function Checkout() {
                       type="button"
                       className="co-sub-btn"
                       onClick={searchAddress}
-                      style={{ backgroundColor: '#465235', color: '#fff', border: 'none' }}
+                      style={{ backgroundColor: '#68754B', color: '#fff', border: 'none' }}
                     >
                       주소 검색
                     </button>
@@ -487,7 +490,7 @@ export default function Checkout() {
                     ))}
                   </select>
                   {selectedCoupon && (
-                    <span style={{ fontSize: '12px', color: '#465235', fontWeight: 600 }}>
+                    <span style={{ fontSize: '12px', color: '#68754B', fontWeight: 600 }}>
                       선택된 쿠폰 할인: -{won(couponDiscount)}
                     </span>
                   )}
@@ -511,7 +514,17 @@ export default function Checkout() {
                       type="button"
                       className="co-sub-btn"
                       onClick={() => setUsePoint('2500')}
-                      style={{ whiteSpace: 'nowrap', padding: '4px 8px', fontSize: '12px' }}
+                      style={{
+                        whiteSpace: 'nowrap',
+                        padding: '6px 12px',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        borderRadius: '8px',
+                        backgroundColor: '#eef2ea',
+                        color: '#293323',
+                        border: '1px solid #68754B',
+                        cursor: 'pointer',
+                      }}
                     >
                       전액 사용
                     </button>
@@ -529,7 +542,7 @@ export default function Checkout() {
                 <label
                   className={`co-pay-method-card ${paymentMethod === 'toss' ? 'active' : ''}`}
                   style={{
-                    border: paymentMethod === 'toss' ? '2px solid #465235' : '1px solid #e5e8eb',
+                    border: paymentMethod === 'toss' ? '2px solid #68754B' : '1px solid #e5e8eb',
                     borderRadius: '12px',
                     padding: '16px',
                     cursor: 'pointer',
@@ -547,7 +560,7 @@ export default function Checkout() {
                       onChange={() => setPaymentMethod('toss')}
                     />
                     <strong style={{ fontSize: '15px' }}>Toss Payments</strong>
-                    <span style={{ background: '#465235', color: '#fff', fontSize: '10px', padding: '2px 6px', borderRadius: '4px' }}>추천</span>
+                    <span style={{ background: '#68754B', color: '#fff', fontSize: '10px', padding: '2px 6px', borderRadius: '4px' }}>추천</span>
                   </div>
                   <span style={{ fontSize: '12px', color: '#6b7684', paddingLeft: '22px' }}>토스페이먼츠로 안전하고 간편한 결제</span>
                 </label>
@@ -555,7 +568,7 @@ export default function Checkout() {
                 <label
                   className={`co-pay-method-card ${paymentMethod === 'card' ? 'active' : ''}`}
                   style={{
-                    border: paymentMethod === 'card' ? '2px solid #465235' : '1px solid #e5e8eb',
+                    border: paymentMethod === 'card' ? '2px solid #68754B' : '1px solid #e5e8eb',
                     borderRadius: '12px',
                     padding: '16px',
                     cursor: 'pointer',
@@ -580,7 +593,7 @@ export default function Checkout() {
                 <label
                   className={`co-pay-method-card ${paymentMethod === 'easy' ? 'active' : ''}`}
                   style={{
-                    border: paymentMethod === 'easy' ? '2px solid #465235' : '1px solid #e5e8eb',
+                    border: paymentMethod === 'easy' ? '2px solid #68754B' : '1px solid #e5e8eb',
                     borderRadius: '12px',
                     padding: '16px',
                     cursor: 'pointer',
@@ -618,7 +631,7 @@ export default function Checkout() {
             </div>
             <div className="co-sum-total">
               <span>총 결제 금액</span>
-              <strong style={{ color: '#465235' }}>{won(finalTotal)}</strong>
+              <strong style={{ color: '#68754B' }}>{won(finalTotal)}</strong>
             </div>
 
             {notice && <p className="co-notice">{notice}</p>}
@@ -628,7 +641,7 @@ export default function Checkout() {
               className="co-pay"
               onClick={handlePay}
               disabled={paying || activeItems.length === 0}
-              style={{ backgroundColor: '#465235', opacity: activeItems.length === 0 ? 0.5 : 1 }}
+              style={{ backgroundColor: '#68754B', opacity: activeItems.length === 0 ? 0.5 : 1 }}
             >
               {paying ? '결제창 여는 중…' : <>결제하기 &nbsp;›</>}
             </button>
