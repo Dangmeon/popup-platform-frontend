@@ -428,9 +428,9 @@ export default function Checkout() {
               )}
               <ul className="co-items">
                 {orderItems.map(it => (
-                  <li 
-                    key={it.id} 
-                    className="co-item" 
+                  <li
+                    key={it.id}
+                    className="co-item"
                     style={{ opacity: it.exclude ? 0.5 : 1, background: it.isSoldOut ? '#fffaf6' : '#fff' }}
                   >
                     <div className="co-item-img">
@@ -539,7 +539,7 @@ export default function Checkout() {
                 <h2>결제 수단</h2>
               </div>
               <div className="co-payment-methods" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
-                <label 
+                <label
                   className={`co-pay-method-card ${paymentMethod === 'toss' ? 'active' : ''}`}
                   style={{
                     border: paymentMethod === 'toss' ? '2px solid #68754B' : '1px solid #e5e8eb',
@@ -553,11 +553,11 @@ export default function Checkout() {
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <input 
-                      type="radio" 
-                      name="paymentMethod" 
-                      checked={paymentMethod === 'toss'} 
-                      onChange={() => setPaymentMethod('toss')} 
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      checked={paymentMethod === 'toss'}
+                      onChange={() => setPaymentMethod('toss')}
                     />
                     <strong style={{ fontSize: '15px' }}>Toss Payments</strong>
                     <span style={{ background: '#68754B', color: '#fff', fontSize: '10px', padding: '2px 6px', borderRadius: '4px' }}>추천</span>
@@ -565,7 +565,7 @@ export default function Checkout() {
                   <span style={{ fontSize: '12px', color: '#6b7684', paddingLeft: '22px' }}>토스페이먼츠로 안전하고 간편한 결제</span>
                 </label>
 
-                <label 
+                <label
                   className={`co-pay-method-card ${paymentMethod === 'card' ? 'active' : ''}`}
                   style={{
                     border: paymentMethod === 'card' ? '2px solid #68754B' : '1px solid #e5e8eb',
@@ -579,18 +579,18 @@ export default function Checkout() {
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <input 
-                      type="radio" 
-                      name="paymentMethod" 
-                      checked={paymentMethod === 'card'} 
-                      onChange={() => setPaymentMethod('card')} 
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      checked={paymentMethod === 'card'}
+                      onChange={() => setPaymentMethod('card')}
                     />
                     <strong style={{ fontSize: '15px' }}>신용·체크카드</strong>
                   </div>
                   <span style={{ fontSize: '12px', color: '#6b7684', paddingLeft: '22px' }}>모든 카드로 결제</span>
                 </label>
 
-                <label 
+                <label
                   className={`co-pay-method-card ${paymentMethod === 'easy' ? 'active' : ''}`}
                   style={{
                     border: paymentMethod === 'easy' ? '2px solid #68754B' : '1px solid #e5e8eb',
@@ -604,11 +604,11 @@ export default function Checkout() {
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <input 
-                      type="radio" 
-                      name="paymentMethod" 
-                      checked={paymentMethod === 'easy'} 
-                      onChange={() => setPaymentMethod('easy')} 
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      checked={paymentMethod === 'easy'}
+                      onChange={() => setPaymentMethod('easy')}
                     />
                     <strong style={{ fontSize: '15px' }}>간편결제</strong>
                   </div>
@@ -636,10 +636,10 @@ export default function Checkout() {
 
             {notice && <p className="co-notice">{notice}</p>}
 
-            <button 
-              type="button" 
-              className="co-pay" 
-              onClick={handlePay} 
+            <button
+              type="button"
+              className="co-pay"
+              onClick={handlePay}
               disabled={paying || activeItems.length === 0}
               style={{ backgroundColor: '#68754B', opacity: activeItems.length === 0 ? 0.5 : 1 }}
             >
