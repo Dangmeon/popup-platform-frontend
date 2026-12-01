@@ -1,3 +1,5 @@
+import { toImageUrl } from '../utils/imageUrl.js'
+import { popupCategoryCode } from '../utils/popupCategories.js'
 import axiosInstance from './axiosInstance'
 
 // ─────────────────────────────────────────────
@@ -25,12 +27,17 @@ function toList(data) {
 function toPopup(raw) {
   return {
     id: pick(raw, ['popId', 'id']),
+    isFavorite: raw?.isFavorite,
     title: pick(raw, ['title', 'name', 'popName', 'popupName']),
-    category: pick(raw, ['category', 'categoryName']),
+    category: popupCategoryCode(pick(raw, ['category', 'categoryName'])),
     location: pick(raw, ['location', 'address', 'place']),
     startDate: toDate(pick(raw, ['startDate', 'startAt', 'openDate'])),
     endDate: toDate(pick(raw, ['endDate', 'endAt', 'closeDate'])),
+<<<<<<< refs/remotes/origin/feature/2-main-page
     image: pick(raw, ['image', 'imageUrl', 'thumbnailUrl', 'posterUrl']),
+=======
+    image: toImageUrl(pick(raw, ['image', 'imageUrl', 'thumbnailUrl', 'posterUrl', 'storeImg'])),
+>>>>>>> local
     description: pick(raw, ['description', 'content', 'detail']),
     reserved: Number(pick(raw, ['reserved', 'reservedCount'], 0)),
     capacity: Number(pick(raw, ['capacity', 'maxCapacity'], 0)),
@@ -48,7 +55,11 @@ function toProduct(raw) {
     name,
     title: name,
     price: Number(pick(raw, ['price', 'prdPrice'], 0)),
+<<<<<<< refs/remotes/origin/feature/2-main-page
     image: pick(raw, ['image', 'imageUrl', 'thumbnailUrl']),
+=======
+    image: toImageUrl(pick(raw, ['productImg', 'image', 'imageUrl', 'thumbnailUrl'])),
+>>>>>>> local
     stock: Number(pick(raw, ['stock', 'stockQuantity'], 0)),
     saleStatus: pick(raw, ['saleStatus']),
   }
@@ -58,7 +69,9 @@ function toProduct(raw) {
 export async function getPopups(params = {}) {
   const query = {}
   if (params.status) query.status = params.status
-  if (params.category) query.category = params.category
+  if (params.category) query.category = popupCategoryCode(params.category)
+  if (params.keyword?.trim()) query.keyword = params.keyword.trim()
+  if (params.sort) query.sort = params.sort
   const res = await axiosInstance.get('/api/popups', { params: query })
   return toList(res.data).map(toPopup)
 }
@@ -79,4 +92,11 @@ export async function getPopupProducts(popId) {
 export async function getProduct(prdId) {
   const res = await axiosInstance.get(`/api/products/${prdId}`)
   return toProduct(res.data?.data ?? res.data)
+}
+// 팝업 찜 등록 및 취소
+export async function setPopupFavorite(popId, favorite) {
+  const url = `/api/popups/${encodeURIComponent(popId)}/favorites`
+  const { data } = await (favorite ? axiosInstance.post(url) : axiosInstance.delete(url))
+  if (typeof data?.isFavorite !== 'boolean') throw new Error('찜 상태 확인 실패')
+  return data.isFavorite
 }

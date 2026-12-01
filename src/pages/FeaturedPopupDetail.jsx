@@ -156,10 +156,17 @@ export default function FeaturedPopupDetail({ popup }) {
         {/* 위치 */}
         {tab === 'map' && (
           <div className="fpd-map">
+<<<<<<< refs/remotes/origin/feature/2-main-page
             <p className="fpd-map-place">📍 {p.location}</p>
             <a className="btn btn-outline" href={mapUrl} target="_blank" rel="noreferrer">
               네이버 지도에서 보기
             </a>
+=======
+            <p className="fpd-map-place">{p.location}</p>
+            <Link className="btn btn-outline" to={`/nearby?popup=${encodeURIComponent(p.id)}`}>
+                  POPQ 지도에서 보기
+                </Link>
+>>>>>>> local
           </div>
         )}
       </div>

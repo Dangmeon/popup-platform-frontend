@@ -1,20 +1,33 @@
+<<<<<<< refs/remotes/origin/feature/2-main-page
 import { useEffect, useRef, useState } from 'react'
+=======
+import { useEffect, useState } from 'react'
+>>>>>>> local
 import {
   useParams,
   useNavigate,
   Link,
+  useNavigate,
 } from 'react-router-dom'
 import { useApp } from '../context/AppContext.jsx'
+<<<<<<< refs/remotes/origin/feature/2-main-page
 import CongestionBar from '../components/common/CongestionBar.jsx'
+=======
+import PopupFavoriteButton from '../components/common/PopupFavoriteButton.jsx'
+>>>>>>> local
 import GoodsCard from '../components/common/GoodsCard.jsx'
 import FeaturedPopupDetail from './FeaturedPopupDetail.jsx'
 import { featuredPopups } from '../data/featuredPopups.js'
 import { usePopup, usePopupProducts } from '../hooks/usePopups'
+<<<<<<< refs/remotes/origin/feature/2-main-page
 import {
   createWaiting,
   cancelWaiting as cancelWaitingApi,
 } from '../api/waitingApi.js'
 import { addWaitingId } from '../utils/waitingStore.js'
+=======
+import { rememberPopup } from '../utils/recentPopups.js'
+>>>>>>> local
 import './PopupDetail.css'
 
 // 웨이팅 상태
@@ -33,6 +46,7 @@ const TABS = [
   { key: 'map', label: '위치' },
 ]
 
+<<<<<<< refs/remotes/origin/feature/2-main-page
 // 진행 상태: 서버 값이 있으면 그것을, 없으면 날짜로 계산
 function getStatus(popup) {
   const raw = String(popup.status ?? popup.popupStatus ?? '').toUpperCase()
@@ -77,6 +91,17 @@ function getWaitingError(error) {
 }
 
 function BasicPopupDetail() {
+=======
+function resolveGoodsDetailId(item) {
+  const candidate = item?.prdId ?? item?.serverId ?? item?.productId ?? item?.id
+  if (candidate === undefined || candidate === null || candidate === '') return null
+  const num = typeof candidate === 'number' ? candidate : Number(candidate)
+  if (Number.isSafeInteger(num) && num >= 1) return num
+  return String(candidate)
+}
+
+function BasicPopupDetail({ onCreateHold }) {
+>>>>>>> local
   const { popupId } = useParams()
   const navigate = useNavigate()
   const app = useApp()
@@ -95,6 +120,7 @@ function BasicPopupDetail() {
 
   // 예약 인원
   const [tab, setTab] = useState('about')
+<<<<<<< refs/remotes/origin/feature/2-main-page
   const [peopleCount, setPeopleCount] = useState(1)
 
   // 현장 대기
@@ -285,6 +311,29 @@ function BasicPopupDetail() {
       }
     }
   }
+=======
+  const owner = app.currentUser?.username || app.currentUser?.email
+
+  // 최근 본 팝업 기록
+  useEffect(() => {
+    if (String(popup?.id) === String(popupId)) rememberPopup(owner, popup)
+  }, [owner, popup, popupId])
+
+  const handleSelectGoods = (item) => {
+    const targetId = resolveGoodsDetailId(item)
+    if (!targetId) return
+
+    navigate(`/goods/${targetId}`, {
+      state: {
+        goods: {
+          ...item,
+          popupId: item.popupId ?? String(popup?.id ?? popupId),
+          popupName: item.popupName ?? popup?.title ?? popup?.name ?? '팝업스토어',
+        },
+      },
+    })
+  }
+>>>>>>> local
 
   if (loading) {
     return (
@@ -334,20 +383,23 @@ function BasicPopupDetail() {
         {/* 왼쪽: 정보 */}
         <div className="bpd-main">
           {/* 이미지 */}
-          {images.length > 0 ? (
-            <div className={'bpd-gallery' + galleryClass}>
-              {images.slice(0, 3).map((src, i) => (
-                <img
-                  key={src + i}
-                  src={src}
-                  alt={i === 0 ? popup.title : `${popup.title} ${i + 1}`}
-                  className={i === 0 ? 'bpd-gallery-main' : 'bpd-gallery-sub'}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="bpd-gallery-empty">이미지 준비 중이에요</div>
-          )}
+          <div className="bpd-favorite-gallery">
+            {images.length > 0 ? (
+              <div className={'bpd-gallery' + galleryClass}>
+                {images.slice(0, 3).map((src, i) => (
+                  <img
+                    key={src + i}
+                    src={src}
+                    alt={i === 0 ? popup.title : `${popup.title} ${i + 1}`}
+                    className={i === 0 ? 'bpd-gallery-main' : 'bpd-gallery-sub'}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="bpd-gallery-empty">이미지 준비 중이에요</div>
+            )}
+            <PopupFavoriteButton key={popup.id} popup={popup} />
+          </div>
 
           {/* 제목 영역 */}
           <div className="bpd-head">
@@ -357,7 +409,7 @@ function BasicPopupDetail() {
             </div>
             <h1 className="bpd-title">{popup.title}</h1>
             <ul className="bpd-meta">
-              <li>📍 {popup.location}</li>
+              <li>{popup.location}</li>
               <li>🗓 {popup.startDate} ~ {popup.endDate}</li>
             </ul>
           </div>
@@ -401,7 +453,15 @@ function BasicPopupDetail() {
                 <p className="form-error" role="alert">{goodsError}</p>
               ) : popupGoods.length > 0 ? (
                 <div className="bpd-goods">
-                  {popupGoods.map(g => <GoodsCard key={g.id} item={g} />)}
+                  {popupGoods.map(g => (
+                    <GoodsCard
+                      key={g.id}
+                      item={g}
+                      goods={g}
+                      onSelect={() => handleSelectGoods(g)}
+                      onCardClick={() => handleSelectGoods(g)}
+                    />
+                  ))}
                 </div>
               ) : (
                 <div className="bpd-empty">아직 등록된 굿즈가 없어요</div>
@@ -431,10 +491,17 @@ function BasicPopupDetail() {
 
             {tab === 'map' && (
               <div className="bpd-map">
+<<<<<<< refs/remotes/origin/feature/2-main-page
                 <p className="bpd-map-place">📍 {popup.location}</p>
                 <a className="btn btn-outline" href={mapUrl} target="_blank" rel="noreferrer">
                   네이버 지도에서 보기
                 </a>
+=======
+                <p className="bpd-map-place">{popup.location}</p>
+                <Link className="btn btn-outline" to={`/nearby?popup=${encodeURIComponent(popup.id)}`}>
+                  POPQ 지도에서 보기
+                </Link>
+>>>>>>> local
               </div>
             )}
           </div>
@@ -647,6 +714,7 @@ export default function PopupDetail() {
   const { popupId } = useParams()
   const app = useApp()
 
+<<<<<<< refs/remotes/origin/feature/2-main-page
   const featured = featuredPopups.find(
     (popup) => String(popup.id) === String(popupId)
   )
@@ -658,4 +726,10 @@ export default function PopupDetail() {
       key={`${popupId}:${app.currentUser?.username || app.currentUser?.email || 'guest'}`}
     />
   )
+=======
+  return <BasicPopupDetail
+    onCreateHold={onCreateHold}
+    key={`${popupId}:${app.currentUser?.username || app.currentUser?.email || 'guest'}`}
+  />
+>>>>>>> local
 }

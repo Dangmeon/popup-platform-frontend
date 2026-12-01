@@ -6,8 +6,13 @@ import MyOrders from './MyOrders'
 import '../styles/MyPageHome.css'
 import '../styles/AccountRefine.css'
 
+<<<<<<< refs/remotes/origin/feature/2-main-page
 // 1. 마이페이지 공통 프레임 (사이드바와 프로필 고정, <Outlet />으로 하위 페이지 렌더링)
 export function MyPageFrame() {
+=======
+// 마이페이지 공통 화면
+export function MyPageFrame({ children }) {
+>>>>>>> local
   const app = useApp()
   const navigate = useNavigate()
   const user = app.currentUser
@@ -26,6 +31,7 @@ export function MyPageFrame() {
   }
 
   const name = user.name || user.username || '회원'
+<<<<<<< refs/remotes/origin/feature/2-main-page
 
   return (
     <div className="pq-my container">
@@ -54,11 +60,28 @@ export function MyPageFrame() {
           <Outlet />
         </section>
       </div>
+=======
+  return <div className="pq-my container">
+    <header className="pq-my-profile">
+      <span className="pq-my-avatar">{name.slice(0, 1)}</span>
+      <div><h1>안녕하세요, {name}님</h1></div>
+    </header>
+    <div className="pq-my-grid">
+      <aside className="pq-my-sidebar"><nav aria-label="마이페이지 메뉴">
+        <NavLink to="/mypage" end>마이페이지 홈</NavLink>
+        {myPageMenus.map(menu=><NavLink to={menu.path} key={menu.path}><span>{menu.title}</span><span aria-hidden="true">›</span></NavLink>)}
+      </nav><button type="button" onClick={logout}><PopqIcon name="logout" size={18} />로그아웃</button></aside>
+      <section className="pq-my-content">{children}</section>
+>>>>>>> local
     </div>
   )
 }
 
+<<<<<<< refs/remotes/origin/feature/2-main-page
 // 2. 마이페이지 홈 전용 콘텐츠
+=======
+// 마이페이지 홈
+>>>>>>> local
 export default function MyPageHome() {
   return (
     <div>

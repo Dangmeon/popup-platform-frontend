@@ -1,6 +1,7 @@
-import React, { useMemo, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { createOrder, getApiError } from '../api/orderApi.js'
+import axiosInstance from '../api/axiosInstance.js'
+import { createOrder, getApiError, getRecentDelivery } from '../api/orderApi.js'
 import { requestTossPayment } from '../api/tossPayments.js'
 import '../styles/Checkout.css'
 
@@ -25,6 +26,68 @@ function formatPhone(v) {
   if (d.length < 4) return d
   if (d.length < 8) return `${d.slice(0, 3)}-${d.slice(3)}`
   return `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}`
+}
+
+// "54650 전북특별자치도 익산시 동서로5길 94" 형태의 문자열에서 우편번호와 기본 주소를 분리
+function splitZipAndAddress(fullAddress = '') {
+  const trimmed = String(fullAddress || '').trim()
+  const match = trimmed.match(/^(\d{5})\s+(.*)$/)
+  if (match) {
+    return { zip: match[1], address: match[2].trim() }
+  }
+  return { zip: '', address: trimmed }
+}
+
+function normalizeUserCoupons(rawData) {
+  const list = Array.isArray(rawData)
+    ? rawData
+    : Array.isArray(rawData?.data)
+    ? rawData.data
+    : Array.isArray(rawData?.content)
+    ? rawData.content
+    : Array.isArray(rawData?.coupons)
+    ? rawData.coupons
+    : []
+
+  const now = Date.now()
+
+  return list
+    .filter((item) => {
+      if (!item) return false
+      const isUsed = Boolean(item.isUsed ?? item.used ?? false)
+      if (isUsed) return false
+
+      const couponObj = item.coupon ?? item
+      const expiredAtRaw = couponObj?.expiredAt ?? item?.expiredAt
+      if (expiredAtRaw) {
+        const expTime = new Date(expiredAtRaw).getTime()
+        if (!Number.isNaN(expTime) && expTime < now) return false
+      }
+      return true
+    })
+    .map((item, idx) => {
+      const couponObj = item.coupon ?? item
+      const userCouponId = item.userCouponId ?? item.id ?? idx
+      const name =
+        couponObj?.name ??
+        couponObj?.couponName ??
+        couponObj?.title ??
+        item?.couponName ??
+        `할인 쿠폰 ${idx + 1}`
+      const discountAmount = Number(
+        couponObj?.discountAmount ?? item?.discountAmount ?? couponObj?.discountValue ?? 0
+      )
+      const expiredAt = couponObj?.expiredAt ?? item?.expiredAt ?? null
+
+      return {
+        key: String(userCouponId),
+        userCouponId: Number.isFinite(Number(userCouponId)) ? Number(userCouponId) : null,
+        name,
+        discountAmount: Math.max(0, Math.round(discountAmount)),
+        expiredAt,
+      }
+    })
+    .filter((c) => c.userCouponId !== null && c.discountAmount > 0)
 }
 
 function loadPostcode() {
@@ -65,13 +128,55 @@ export default function Checkout() {
     name: '', phone: '', zip: '', address: '', detail: '', memo: MEMOS[0],
   })
   const [paymentMethod, setPaymentMethod] = useState('toss')
+<<<<<<< refs/remotes/origin/feature/2-main-page
   const [selectedCoupon, setSelectedCoupon] = useState('5000') 
+=======
+  const [coupons, setCoupons] = useState([])
+  const [loadingCoupons, setLoadingCoupons] = useState(false)
+  const [selectedCouponKey, setSelectedCouponKey] = useState('')
+>>>>>>> local
   const [usePoint, setUsePoint] = useState('')
   const [errors, setErrors] = useState({})
   const [notice, setNotice] = useState('')
   const [paying, setPaying] = useState(false)
+<<<<<<< refs/remotes/origin/feature/2-main-page
   
+=======
+  const [loadingRecent, setLoadingRecent] = useState(false)
+
+>>>>>>> local
   const orderRef = useRef(null)
+
+  // 내 사용 가능 쿠폰 목록 조회
+  useEffect(() => {
+    let alive = true
+    async function fetchMyCoupons() {
+      setLoadingCoupons(true)
+      const candidates = [
+        '/api/coupons/my',
+        '/api/coupons/me',
+        '/api/user-coupons/my',
+        '/api/user-coupons',
+      ]
+      for (const url of candidates) {
+        try {
+          const res = await axiosInstance.get(url)
+          const parsed = normalizeUserCoupons(res.data)
+          if (alive) {
+            setCoupons(parsed)
+          }
+          break
+        } catch {
+          // 다른 경로 시도
+        }
+      }
+      if (alive) setLoadingCoupons(false)
+    }
+    fetchMyCoupons()
+    return () => {
+      alive = false
+    }
+  }, [])
 
   const activeItems = useMemo(() => orderItems.filter(it => !it.exclude), [orderItems])
 
@@ -79,14 +184,72 @@ export default function Checkout() {
     return activeItems.reduce((sum, it) => sum + it.price * it.qty, 0)
   }, [activeItems])
 
+<<<<<<< refs/remotes/origin/feature/2-main-page
   const discount = Number(selectedCoupon) || 0 
   const pointUsed = Number(usePoint) || 0
   const finalTotal = Math.max(0, activeProductTotal - discount - pointUsed)
+=======
+  const selectedCoupon = useMemo(
+    () => coupons.find(c => c.key === selectedCouponKey) || null,
+    [coupons, selectedCouponKey]
+  )
+
+  const couponDiscount = useMemo(() => {
+    if (!selectedCoupon || activeProductTotal <= 0) return 0
+    return Math.min(activeProductTotal, selectedCoupon.discountAmount)
+  }, [selectedCoupon, activeProductTotal])
+
+  const pointUsed = useMemo(() => {
+    const raw = Number(usePoint) || 0
+    return Math.min(raw, Math.max(0, activeProductTotal - couponDiscount))
+  }, [usePoint, activeProductTotal, couponDiscount])
+
+  const finalTotal = Math.max(0, activeProductTotal - couponDiscount - pointUsed)
+>>>>>>> local
   const count = activeItems.reduce((sum, it) => sum + it.qty, 0)
 
   function setField(key, value) {
     setForm(f => ({ ...f, [key]: value }))
     setErrors(e => ({ ...e, [key]: '' }))
+  }
+
+  async function handleLoadRecentDelivery() {
+    if (loadingRecent || paying) return
+    setNotice('')
+    setLoadingRecent(true)
+    try {
+      const recent = await getRecentDelivery()
+      if (!recent) {
+        setNotice('불러올 최근 배송지 정보가 없어요.')
+        return
+      }
+
+      const { zip, address } = splitZipAndAddress(recent.deliveryAddress)
+      const matchedMemo = recent.deliveryMemo
+        ? MEMOS.includes(recent.deliveryMemo)
+          ? recent.deliveryMemo
+          : recent.deliveryMemo
+        : MEMOS[0]
+
+      setForm(prev => ({
+        ...prev,
+        name: recent.receiverName ?? '',
+        phone: formatPhone(recent.receiverPhone ?? ''),
+        zip,
+        address,
+        detail: recent.deliveryAddressDetail ?? '',
+        memo: matchedMemo,
+      }))
+      setErrors({})
+    } catch (err) {
+      if (err?.response?.status === 404) {
+        setNotice('최근 주문 배송지가 아직 없어요.')
+      } else {
+        setNotice(getApiError(err, '최근 배송지를 불러오지 못했어요.'))
+      }
+    } finally {
+      setLoadingRecent(false)
+    }
   }
 
   async function searchAddress() {
@@ -127,13 +290,28 @@ export default function Checkout() {
 
     setPaying(true)
     try {
-      const key = JSON.stringify(activeItems.map(it => [it.id, it.qty]))
+      const deliveryAddress = [form.zip.trim(), form.address.trim()].filter(Boolean).join(' ')
+      const deliveryAddressDetail = form.detail.trim()
+      const deliveryMemo = form.memo === MEMOS[0] ? '' : form.memo.trim()
+
+      const payload = {
+        items: activeItems.map(it => ({ prdId: it.id, quantity: it.qty })),
+        receiverName: form.name.trim(),
+        receiverPhone: form.phone.trim(),
+        deliveryAddress,
+        deliveryAddressDetail,
+        deliveryMemo,
+        userCouponId: selectedCoupon ? selectedCoupon.userCouponId : null,
+      }
+      const key = JSON.stringify(payload)
+      const previousOrder = orderRef.current
+      if (previousOrder && previousOrder.key !== key && (!previousOrder.order.expiresAt || new Date(previousOrder.order.expiresAt) > new Date())) {
+        throw new Error('결제 대기 중인 주문이 있습니다. 내 주문·배송에서 해당 주문을 취소한 뒤 변경된 정보로 다시 주문해 주세요.')
+      }
       let order = orderRef.current?.key === key ? orderRef.current.order : null
       if (order?.expiresAt && new Date(order.expiresAt) <= new Date()) order = null
       if (!order) {
-        order = await createOrder({
-          items: activeItems.map(it => ({ prdId: it.id, quantity: it.qty })),
-        })
+        order = await createOrder(payload)
         orderRef.current = { key, order }
       }
       const { tossOrderId, totalPrice } = order
@@ -173,8 +351,26 @@ export default function Checkout() {
           <div className="co-main">
             {/* 배송 정보 */}
             <section className="co-card">
-              <div className="co-card-head">
+              <div className="co-card-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <h2>배송 정보</h2>
+                <button
+                  type="button"
+                  className="co-sub-btn"
+                  onClick={handleLoadRecentDelivery}
+                  disabled={loadingRecent || paying}
+                  style={{
+                    backgroundColor: '#eef2ea',
+                    color: '#293323',
+                    border: '1px solid #68754B',
+                    borderRadius: '10px',
+                    padding: '8px 14px',
+                    fontSize: '13px',
+                    fontWeight: 700,
+                    cursor: loadingRecent || paying ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  {loadingRecent ? '불러오는 중…' : '최근 배송지 불러오기'}
+                </button>
               </div>
 
               <div className="co-row">
@@ -203,12 +399,18 @@ export default function Checkout() {
                 <div className="co-field">
                   <div className="co-zip">
                     <input value={form.zip} readOnly placeholder="우편번호" />
+<<<<<<< refs/remotes/origin/feature/2-main-page
                     {/* 💡 주소 검색 버튼을 초록 톤으로 맞춤 */}
                     <button 
                       type="button" 
                       className="co-sub-btn" 
+=======
+                    <button
+                      type="button"
+                      className="co-sub-btn"
+>>>>>>> local
                       onClick={searchAddress}
-                      style={{ backgroundColor: '#465235', color: '#fff', border: 'none' }}
+                      style={{ backgroundColor: '#68754B', color: '#fff', border: 'none' }}
                     >
                       주소 검색
                     </button>
@@ -217,7 +419,7 @@ export default function Checkout() {
                   <input
                     value={form.detail}
                     onChange={e => setField('detail', e.target.value)}
-                    placeholder="상세주소를 입력하세요. (예: 1004호)"
+                    placeholder="상세주소를 입력하세요. (예: 101동 1203호)"
                   />
                   {errors.address && <p className="co-error">{errors.address}</p>}
                 </div>
@@ -228,19 +430,22 @@ export default function Checkout() {
                 <div className="co-field">
                   <select value={form.memo} onChange={e => setField('memo', e.target.value)}>
                     {MEMOS.map(m => <option key={m} value={m}>{m}</option>)}
+                    {form.memo && !MEMOS.includes(form.memo) && (
+                      <option value={form.memo}>{form.memo}</option>
+                    )}
                   </select>
                 </div>
               </div>
             </section>
 
-            {/* 주문 상품 (💡 불필요한 '주문 완료' 뱃지 제거 및 품절 상태만 명시) */}
+            {/* 주문 상품 */}
             <section className="co-card">
               <div className="co-card-head">
                 <h2>주문 상품</h2>
                 <span className="co-req">총 {orderItems.length}개 상품 중 결제 대상 {activeItems.length}개</span>
               </div>
               {isSample && (
-                <p className="co-sample">장바구니에서 넘어온 상품이 없어요. 임시 상품을 보여 주고 있어요.</p>
+                <p className="co-sample">장바구니에서 담은 상품이 없어요. 임시 상품을 보여 주고 있어요.</p>
               )}
               <ul className="co-items">
                 {orderItems.map(it => (
@@ -286,15 +491,38 @@ export default function Checkout() {
               </div>
               <div className="co-row">
                 <label>쿠폰 사용</label>
+<<<<<<< refs/remotes/origin/feature/2-main-page
                 <div className="co-field" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                   <select 
                     style={{ flex: 1 }} 
                     value={selectedCoupon} 
                     onChange={e => setSelectedCoupon(e.target.value)}
+=======
+                <div className="co-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  <select
+                    value={selectedCouponKey}
+                    onChange={e => setSelectedCouponKey(e.target.value)}
+                    disabled={loadingCoupons}
+>>>>>>> local
                   >
-                    <option value="0">사용안함</option>
-                    <option value="5000">사용 가능한 쿠폰 1개 (₩5,000 할인)</option>
+                    <option value="">
+                      {loadingCoupons
+                        ? '쿠폰 불러오는 중…'
+                        : coupons.length > 0
+                        ? '사용안함'
+                        : '사용 가능한 쿠폰이 없어요'}
+                    </option>
+                    {coupons.map(c => (
+                      <option key={c.key} value={c.key}>
+                        {c.name} (-{won(c.discountAmount)})
+                      </option>
+                    ))}
                   </select>
+                  {selectedCoupon && (
+                    <span style={{ fontSize: '12px', color: '#68754B', fontWeight: 600 }}>
+                      선택된 쿠폰 할인: -{won(couponDiscount)}
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="co-row">
@@ -315,7 +543,17 @@ export default function Checkout() {
                       type="button"
                       className="co-sub-btn"
                       onClick={() => setUsePoint('2500')}
-                      style={{ whiteSpace: 'nowrap', padding: '4px 8px', fontSize: '12px' }}
+                      style={{
+                        whiteSpace: 'nowrap',
+                        padding: '6px 12px',
+                        fontSize: '12px',
+                        fontWeight: 700,
+                        borderRadius: '8px',
+                        backgroundColor: '#eef2ea',
+                        color: '#293323',
+                        border: '1px solid #68754B',
+                        cursor: 'pointer',
+                      }}
                     >
                       전액 사용
                     </button>
@@ -333,7 +571,7 @@ export default function Checkout() {
                 <label 
                   className={`co-pay-method-card ${paymentMethod === 'toss' ? 'active' : ''}`}
                   style={{
-                    border: paymentMethod === 'toss' ? '2px solid #465235' : '1px solid #e5e8eb',
+                    border: paymentMethod === 'toss' ? '2px solid #68754B' : '1px solid #e5e8eb',
                     borderRadius: '12px',
                     padding: '16px',
                     cursor: 'pointer',
@@ -351,7 +589,7 @@ export default function Checkout() {
                       onChange={() => setPaymentMethod('toss')} 
                     />
                     <strong style={{ fontSize: '15px' }}>Toss Payments</strong>
-                    <span style={{ background: '#465235', color: '#fff', fontSize: '10px', padding: '2px 6px', borderRadius: '4px' }}>추천</span>
+                    <span style={{ background: '#68754B', color: '#fff', fontSize: '10px', padding: '2px 6px', borderRadius: '4px' }}>추천</span>
                   </div>
                   <span style={{ fontSize: '12px', color: '#6b7684', paddingLeft: '22px' }}>토스페이먼츠로 안전하고 간편한 결제</span>
                 </label>
@@ -359,7 +597,7 @@ export default function Checkout() {
                 <label 
                   className={`co-pay-method-card ${paymentMethod === 'card' ? 'active' : ''}`}
                   style={{
-                    border: paymentMethod === 'card' ? '2px solid #465235' : '1px solid #e5e8eb',
+                    border: paymentMethod === 'card' ? '2px solid #68754B' : '1px solid #e5e8eb',
                     borderRadius: '12px',
                     padding: '16px',
                     cursor: 'pointer',
@@ -384,7 +622,7 @@ export default function Checkout() {
                 <label 
                   className={`co-pay-method-card ${paymentMethod === 'easy' ? 'active' : ''}`}
                   style={{
-                    border: paymentMethod === 'easy' ? '2px solid #465235' : '1px solid #e5e8eb',
+                    border: paymentMethod === 'easy' ? '2px solid #68754B' : '1px solid #e5e8eb',
                     borderRadius: '12px',
                     padding: '16px',
                     cursor: 'pointer',
@@ -418,11 +656,11 @@ export default function Checkout() {
             </div>
             <div className="co-sum-row">
               <span>할인 금액</span>
-              <span style={{ color: '#e11d48' }}>-{won(discount + pointUsed)}</span>
+              <span style={{ color: '#e11d48' }}>-{won(couponDiscount + pointUsed)}</span>
             </div>
             <div className="co-sum-total">
               <span>총 결제 금액</span>
-              <strong style={{ color: '#465235' }}>{won(finalTotal)}</strong>
+              <strong style={{ color: '#68754B' }}>{won(finalTotal)}</strong>
             </div>
 
             {notice && <p className="co-notice">{notice}</p>}
@@ -432,7 +670,7 @@ export default function Checkout() {
               className="co-pay" 
               onClick={handlePay} 
               disabled={paying || activeItems.length === 0}
-              style={{ backgroundColor: '#465235', opacity: activeItems.length === 0 ? 0.5 : 1 }}
+              style={{ backgroundColor: '#68754B', opacity: activeItems.length === 0 ? 0.5 : 1 }}
             >
               {paying ? '결제창 여는 중…' : <>결제하기 &nbsp;›</>}
             </button>
