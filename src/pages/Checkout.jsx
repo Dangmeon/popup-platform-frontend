@@ -128,23 +128,15 @@ export default function Checkout() {
     name: '', phone: '', zip: '', address: '', detail: '', memo: MEMOS[0],
   })
   const [paymentMethod, setPaymentMethod] = useState('toss')
-<<<<<<< refs/remotes/origin/feature/2-main-page
-  const [selectedCoupon, setSelectedCoupon] = useState('5000') 
-=======
   const [coupons, setCoupons] = useState([])
   const [loadingCoupons, setLoadingCoupons] = useState(false)
   const [selectedCouponKey, setSelectedCouponKey] = useState('')
->>>>>>> local
   const [usePoint, setUsePoint] = useState('')
   const [errors, setErrors] = useState({})
   const [notice, setNotice] = useState('')
   const [paying, setPaying] = useState(false)
-<<<<<<< refs/remotes/origin/feature/2-main-page
-  
-=======
   const [loadingRecent, setLoadingRecent] = useState(false)
 
->>>>>>> local
   const orderRef = useRef(null)
 
   // 내 사용 가능 쿠폰 목록 조회
@@ -184,11 +176,6 @@ export default function Checkout() {
     return activeItems.reduce((sum, it) => sum + it.price * it.qty, 0)
   }, [activeItems])
 
-<<<<<<< refs/remotes/origin/feature/2-main-page
-  const discount = Number(selectedCoupon) || 0 
-  const pointUsed = Number(usePoint) || 0
-  const finalTotal = Math.max(0, activeProductTotal - discount - pointUsed)
-=======
   const selectedCoupon = useMemo(
     () => coupons.find(c => c.key === selectedCouponKey) || null,
     [coupons, selectedCouponKey]
@@ -205,7 +192,6 @@ export default function Checkout() {
   }, [usePoint, activeProductTotal, couponDiscount])
 
   const finalTotal = Math.max(0, activeProductTotal - couponDiscount - pointUsed)
->>>>>>> local
   const count = activeItems.reduce((sum, it) => sum + it.qty, 0)
 
   function setField(key, value) {
@@ -399,16 +385,9 @@ export default function Checkout() {
                 <div className="co-field">
                   <div className="co-zip">
                     <input value={form.zip} readOnly placeholder="우편번호" />
-<<<<<<< refs/remotes/origin/feature/2-main-page
-                    {/* 💡 주소 검색 버튼을 초록 톤으로 맞춤 */}
-                    <button 
-                      type="button" 
-                      className="co-sub-btn" 
-=======
                     <button
                       type="button"
                       className="co-sub-btn"
->>>>>>> local
                       onClick={searchAddress}
                       style={{ backgroundColor: '#68754B', color: '#fff', border: 'none' }}
                     >
@@ -491,19 +470,11 @@ export default function Checkout() {
               </div>
               <div className="co-row">
                 <label>쿠폰 사용</label>
-<<<<<<< refs/remotes/origin/feature/2-main-page
-                <div className="co-field" style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                  <select 
-                    style={{ flex: 1 }} 
-                    value={selectedCoupon} 
-                    onChange={e => setSelectedCoupon(e.target.value)}
-=======
                 <div className="co-field" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   <select
                     value={selectedCouponKey}
                     onChange={e => setSelectedCouponKey(e.target.value)}
                     disabled={loadingCoupons}
->>>>>>> local
                   >
                     <option value="">
                       {loadingCoupons
