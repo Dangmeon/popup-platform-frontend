@@ -7,9 +7,14 @@ import Wishlist from './Wishlist.jsx'
 import MyOrders from './MyOrders.jsx'
 import QnaCenter from '../components/common/QnaCenter.jsx'
 import { MyPageFrame } from './MyPageHome.jsx'
-import { faqItems } from '../data/myPageDemo.js'
 import { readRecentPopups, writeRecentPopups } from '../utils/recentPopups.js'
 import '../styles/MyPageServices.css'
+
+const faqItems = [
+  {category:'예약·웨이팅',question:'예약과 현장 웨이팅은 어떻게 다른가요?',answer:'방문 예약은 날짜·회차·인원을 미리 선택하는 방식이고, 현장 웨이팅은 전화번호와 인원을 입력해 대기번호를 받는 방식입니다.'},
+  {category:'예약·웨이팅',question:'현장 웨이팅은 언제 열리나요?',answer:'현장 웨이팅은 오후 3시부터 접수할 수 있어요. 현장 상황에 따라 접수가 마감되거나 일시 중단될 수 있습니다.'},
+  {category:'주문·배송',question:'장바구니에 담으면 재고가 확보되나요?',answer:'장바구니에 담는 것만으로 재고를 확보하거나 차감하지 않습니다. 주문 시점에 판매 상태와 재고를 다시 확인해야 합니다.'},
+]
 
 const headings = {
   orders:'내 주문·배송',

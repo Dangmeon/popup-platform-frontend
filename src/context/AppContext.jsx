@@ -4,10 +4,6 @@ import {
   useEffect,
   useState,
 } from 'react'
-import {
-  popups as initialPopups,
-  products as initialProducts,
-} from '../data/sampleData.js'
 import { loginRequest, getMyInfo } from '../api/authApi'
 import {
   getAccessToken,
@@ -37,10 +33,6 @@ function readSavedUser() {
 }
 
 export function AppProvider({ children }) {
-  // 상품 및 팝업
-  const [popupsData] = useState(initialPopups)
-  const [productsData] = useState(initialProducts)
-
   // 사용자 표시 정보
   const [currentUser, setCurrentUser] = useState(readSavedUser)
 
@@ -428,8 +420,6 @@ export function AppProvider({ children }) {
   }
 
   const value = {
-    popups: popupsData,
-    products: productsData,
     currentUser,
     isAuthenticated,
     login,

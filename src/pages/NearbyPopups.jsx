@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { featuredPopups } from '../data/featuredPopups.js'
 import { usePopups } from '../hooks/usePopups.js'
 import { findAddress, loadNaverMaps, streetAddress } from '../utils/naverPopupMap.js'
 import '../styles/NearbyPopups.css'
@@ -122,11 +121,7 @@ export default function NearbyPopups() {
   const items = useMemo(() => {
     const rule = areas.find(([name]) => name === area)?.[1]
     const rows = Array.isArray(data) ? data : empty
-    const featured = featuredPopups.find(popup =>
-      String(popup.id) === requestedId && !popup.isPromoDemo && popup.location)
-    const known = featured && !rows.some(popup => String(popup.id) === requestedId)
-      ? [featured, ...rows] : rows
-    return known.filter(popup =>
+    return rows.filter(popup =>
       popup.location && (String(popup.id) === requestedId || !rule || rule.test(popup.location))
     )
   }, [area, data, requestedId])
