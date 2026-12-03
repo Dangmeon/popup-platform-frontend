@@ -1,0 +1,77 @@
+name: POPQ FRONTEND CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. 프로젝트 코드 가져오기
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      # 2. Node.js 24 설정
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      # 3. 의존성 설치
+      - name: Install Dependencies
+        run: npm ci
+
+      # 4. ESLint 코드 검사
+      - name: Run ESLint
+        run: npm run lint
+        continue-on-error: true
+
+      # 5. 운영 환경변수 설정
+      - name: Create .env.production
+        env:
+          VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL }}
+          VITE_TOSS_CLIENT_KEY: ${{ secrets.VITE_TOSS_CLIENT_KEY }}
+          VITE_NAVER_MAP_CLIENT_ID: ${{ secrets.VITE_NAVER_MAP_CLIENT_ID }}
+        run: |
+          echo "VITE_API_BASE_URL=$VITE_API_BASE_URL" > .env.production
+          echo "VITE_TOSS_CLIENT_KEY=$VITE_TOSS_CLIENT_KEY" >> .env.production
+          echo "VITE_NAVER_MAP_CLIENT_ID=$VITE_NAVER_MAP_CLIENT_ID" >> .env.production
+          
+      # 6. 프론트엔드 빌드
+      - name: Build Frontend
+        run: npm run build
+
+      # 7. 빌드 결과 확인
+      - name: Check Build Result
+        run: ls -lh dist/
+
+      # 8. 빌드 결과 업로드
+      - name: Upload Frontend Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: popq-frontend-dist
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+      # 9. EC2 자동 배포 (main push만)
+      - name: Deploy to EC2 via SCP
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: appleboy/scp-action@v1
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ubuntu
+          key: ${{ secrets.EC2_SSH_KEY }}
+          fingerprint: ${{ secrets.EC2_HOST_FINGERPRINT }}
+          source: "dist/*"
+          target: "/var/www/popq-488fc27"
+          strip_components: 1
+          overwrite: true
