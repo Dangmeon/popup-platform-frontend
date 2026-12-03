@@ -4,7 +4,15 @@ import PopqIcon from '../components/common/PopqIcon.jsx'
 import '../styles/MyPageHome.css'
 import '../styles/AccountRefine.css'
 import '../styles/MyPageServices.css'
-import { myPageMenus } from '../data/myPageDemo.js'
+
+const myPageMenus = [
+  {path:'/mypage/orders',title:'내 주문·배송',description:'구매한 굿즈와 배송 현황 확인',icon:'bag'},
+  {path:'/mypage/coupons',title:'쿠폰함',description:'내 쿠폰 확인',icon:'ticket'},
+  {path:'/mypage/favorites',title:'찜 목록',description:'찜한 팝업 확인',icon:'heart'},
+  {path:'/mypage/recent',title:'최근 본 목록',description:'눈여겨본 팝업 다시 살펴보기',icon:'clock'},
+  {path:'/mypage/faq',title:'FAQ',description:'자주 묻는 질문을 빠르게 확인',icon:'search'},
+  {path:'/mypage/inquiries',title:'내 문의',description:'문의 내용과 답변 확인',icon:'user'},
+]
 
 // 마이페이지 공통 화면
 export function MyPageFrame({ children }) {
