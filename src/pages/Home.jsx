@@ -165,8 +165,15 @@ export default function Home() {
     return true
   })
 
-  const { data: popularPopups, error: popularError } = usePopups({ status: 'ONGOING', sort: 'POPULAR' })
-  const recommended = popularError ? pool.filter(popup => getPopupStage(popup, today) === 'ONGOING') : popularPopups.filter(popup => getPopupStage(popup, today) === 'ONGOING')
+  // 진행 중 팝업을 찜 많은 순으로 정렬 (같으면 시작일 최신순)
+  const { data: popularPopups, error: popularError } = usePopups({ status: 'ONGOING' })
+  const popularSource = popularError ? pool : (Array.isArray(popularPopups) ? popularPopups : [])
+  const recommended = popularSource
+    .filter(popup => getPopupStage(popup, today) === 'ONGOING')
+    .sort((a, b) =>
+      (b.favoriteCount ?? 0) - (a.favoriteCount ?? 0) ||
+      String(b.startDate ?? '').localeCompare(String(a.startDate ?? ''))
+    )
 
   // 행사 시작일 기준 오늘부터 30일 이내 오픈 예정 팝업
   const upcoming = pool
