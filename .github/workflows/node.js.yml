@@ -70,6 +70,8 @@ jobs:
           host: ${{ secrets.EC2_HOST }}
           username: ubuntu
           key: ${{ secrets.EC2_SSH_KEY }}
+          fingerprint: ${{ secrets.EC2_HOST_FINGERPRINT }}
           source: "dist/*"
-          target: "/var/www/html"
+          target: "/var/www/popq-488fc27"
           strip_components: 1
+          overwrite: true
