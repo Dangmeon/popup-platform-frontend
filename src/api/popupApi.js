@@ -28,6 +28,7 @@ function toPopup(raw) {
   return {
     id: pick(raw, ['popId', 'id']),
     isFavorite: raw?.isFavorite,
+    favoriteCount: Number(pick(raw, ['favoriteCount'], 0)) || 0,
     title: pick(raw, ['title', 'name', 'popName', 'popupName']),
     category: popupCategoryCode(pick(raw, ['category', 'categoryName'])),
     location: pick(raw, ['location', 'address', 'place']),
@@ -39,7 +40,6 @@ function toPopup(raw) {
     capacity: Number(pick(raw, ['capacity', 'maxCapacity'], 0)),
     status: pick(raw, ['status', 'popupStatus']),
     waitingStatus: pick(raw, ['waitingStatus']),
-    walkinStatus: pick(raw, ['walkinStatus']),
     opStatus: pick(raw, ['opStatus']),
     waitingOpenAt: pick(raw, ['waitingOpenAt']),
     waitingCloseAt: pick(raw, ['waitingCloseAt']),
@@ -66,13 +66,12 @@ function toProduct(raw) {
   }
 }
 
-// 팝업 목록: getPopups({ status: 'ONGOING', category: '...' })
+// 팝업 목록: getPopups({ status: 'ONGOING', category: '...', keyword: '...' })
 export async function getPopups(params = {}) {
   const query = {}
   if (params.status) query.status = params.status
   if (params.category) query.category = popupCategoryCode(params.category)
   if (params.keyword?.trim()) query.keyword = params.keyword.trim()
-  if (params.sort) query.sort = params.sort
   const res = await axiosInstance.get('/api/popups', { params: query })
   return toList(res.data).map(toPopup)
 }

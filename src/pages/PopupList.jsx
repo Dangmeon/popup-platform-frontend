@@ -8,13 +8,19 @@ import { popupCategoryLabels as CATEGORY_LABELS } from '../utils/popupCategories
 
 const categories = ['전체', ...Object.keys(CATEGORY_LABELS)]
 
+// 선택할 수 있는 진행 상태 값, 기본값은 진행 중
+const STAGES = ['ALL', 'ONGOING', 'UPCOMING', 'ENDED']
+const DEFAULT_STAGE = 'ONGOING'
+
 export default function PopupList() {
   const location = useLocation()
   const [params] = useSearchParams()
   const q = params.get('q') || ''
+  const statusParam = params.get('status')
   const [keyword, setKeyword] = useState(q)
   const [category, setCategory] = useState('전체')
-  const [stage, setStage] = useState('ALL')
+  // 주소에 ?status=가 있으면 그 값, 없으면 진행 중으로 시작
+  const [stage, setStage] = useState(STAGES.includes(statusParam) ? statusParam : DEFAULT_STAGE)
   const [searchWord, setSearchWord] = useState(q)
   const [syncedQuery, setSyncedQuery] = useState(q + '|' + location.key)
 
@@ -47,7 +53,7 @@ export default function PopupList() {
     setKeyword('')
     setSearchWord('')
     setCategory('전체')
-    setStage('ALL')
+    setStage(DEFAULT_STAGE)
   }
 
   return (
