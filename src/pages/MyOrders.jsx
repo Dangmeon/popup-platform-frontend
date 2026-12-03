@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react'
+import { useState, useEffect } from 'react'
 import axiosInstance from '../api/axiosInstance.js'
 import { getProduct } from '../api/popupApi.js'
 import '../styles/MyOrders.css'
@@ -22,7 +22,10 @@ async function requestApi(url, options = {}) {
     const response = await axiosInstance.request({ url, method: options.method || 'GET' })
     return response.data
   } catch (error) {
-    throw new Error(error.response?.data?.message || error.response?.data?.error || '주문 요청을 처리하지 못했습니다.')
+    throw new Error(
+      error.response?.data?.message || error.response?.data?.error || '주문 요청을 처리하지 못했습니다.',
+      { cause: error }
+    )
   }
 }
 
@@ -87,7 +90,7 @@ function normalizeOrder(raw = {}) {
 }
 
 async function hydrateOrder(raw) {
-  let detail = raw
+  let detail
   try { detail = await requestApi(`/api/orders/${encodeURIComponent(raw.orderId ?? raw.id)}`) }
   catch { return {...normalizeOrder(raw), item:{...normalizeOrder(raw).item,name:'상품 정보를 불러오지 못했어요'}} }
   const items = await Promise.all((detail.items || []).map(async item => {
@@ -110,33 +113,40 @@ export default function MyOrders() {
   const [cancelingId, setCancelingId] = useState(null)
 
   // GET /api/orders - 로그인한 사용자의 주문 목록 조회
-  const fetchOrders = useCallback(async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const data = await requestApi('/api/orders', { method: 'GET' })
-      const list = Array.isArray(data)
-        ? data
-        : Array.isArray(data?.orders)
-          ? data.orders
-          : Array.isArray(data?.content)
-            ? data.content
-            : Array.isArray(data?.data)
-              ? data.data
-              : []
+  useEffect(() => {
+    let active = true
 
-      setOrders(await Promise.all(list.map(hydrateOrder)))
-    } catch (err) {
-      setError(err.message || '주문 내역을 불러오지 못했습니다.')
-      setOrders([])
-    } finally {
-      setLoading(false)
+    async function fetchOrders() {
+      try {
+        const data = await requestApi('/api/orders', { method: 'GET' })
+        const list = Array.isArray(data)
+          ? data
+          : Array.isArray(data?.orders)
+            ? data.orders
+            : Array.isArray(data?.content)
+              ? data.content
+              : Array.isArray(data?.data)
+                ? data.data
+                : []
+
+        const hydrated = await Promise.all(list.map(hydrateOrder))
+        if (active) setOrders(hydrated)
+      } catch (err) {
+        if (active) {
+          setError(err.message || '주문 내역을 불러오지 못했습니다.')
+          setOrders([])
+        }
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+
+    fetchOrders()
+
+    return () => {
+      active = false
     }
   }, [])
-
-  useEffect(() => {
-    fetchOrders()
-  }, [fetchOrders])
 
   // GET /api/orders/{orderId} - 주문 상세 조회
   const handleOpenDetail = async (order) => {

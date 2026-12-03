@@ -60,6 +60,14 @@ export default function HomeBanner({ popups = [] }) {
     }
   }
 
+  // 가로 배너 파일이 없으면 원래 포스터로 한 번만 바꿈 (무한 반복 방지)
+  function handleImageError(event) {
+    const img = event.currentTarget
+    if (popup.image && img.getAttribute('src') !== popup.image) {
+      img.src = popup.image
+    }
+  }
+
   return (
     <section
       className="pq-banner"
@@ -73,7 +81,7 @@ export default function HomeBanner({ popups = [] }) {
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
       }}
     >
-      {/* 현재 팝업의 소개와 포스터 */}
+      {/* 현재 팝업의 소개와 배너 이미지 */}
       <div className="pq-banner-slide">
         <div className="pq-banner-copy">
           <span className="pq-banner-tag">{popup.bannerCategory}</span>
@@ -96,7 +104,12 @@ export default function HomeBanner({ popups = [] }) {
           className="pq-banner-poster"
           aria-label={`${popup.title} 상세 보기`}
         >
-          <img src={popup.image} alt={popup.title} />
+          <img
+            key={popup.id}
+            src={popup.bannerImage || popup.image}
+            onError={handleImageError}
+            alt={popup.title}
+          />
         </Link>
       </div>
 

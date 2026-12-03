@@ -1,5 +1,5 @@
 import AdminDetailModal from '../../components/admin/AdminDetailModal.jsx'
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
   getProducts,
@@ -8,6 +8,7 @@ import {
   addProductStock,
 } from '../../api/admin/productApi'
 import AdminProductForm from '../../components/admin/AdminProductForm'
+import { useAsync } from '../../hooks/useAsync.js'
 import './AdminProducts.css'
 
 // 나중에 확인할 부분: 서버의 판매 상태값과 일치시키기
@@ -52,12 +53,6 @@ function getStockNotice(stock) {
 function AdminProducts() {
   const [searchParams, setSearchParams] = useSearchParams()
   const lowStockOnly = searchParams.get('stock') === 'low'
-  // 상품 목록
-  const [products, setProducts] = useState([])
-  const [total, setTotal] = useState(0)
-  const [totalAll, setTotalAll] = useState(0)
-  const [listLoading, setListLoading] = useState(true)
-  const [listError, setListError] = useState('')
 
   // 검색 및 필터
   const [keyword, setKeyword] = useState('')
@@ -65,14 +60,11 @@ function AdminProducts() {
 
   // 상품 상세
   const [selectedId, setSelectedId] = useState(null)
-  const [selectedProduct, setSelectedProduct] = useState(null)
   const [stockQuantity, setStockQuantity] = useState('')
   const [stockBusy, setStockBusy] = useState(false)
   const [stockMessage, setStockMessage] = useState('')
   const [stockError, setStockError] = useState('')
   const stockLock = useRef(false)
-  const [detailLoading, setDetailLoading] = useState(false)
-  const [detailError, setDetailError] = useState('')
 
   // 상품 등록
   const [editing, setEditing] = useState(false)
@@ -83,12 +75,41 @@ function AdminProducts() {
   const [listRetryKey, setListRetryKey] = useState(0)
   const [detailRetryKey, setDetailRetryKey] = useState(0)
 
-  useEffect(() => {
+  // 상품 목록 조회 (검색 조건이나 재조회 키가 바뀌면 다시 조회)
+  const listState = useAsync(
+    () => getProducts({ keyword, saleStatus }),
+    JSON.stringify([keyword, saleStatus, listRetryKey])
+  )
+  const products = listState.data?.items ?? []
+  const total = listState.data?.total ?? 0
+  const totalAll = listState.data?.totalAll ?? 0
+  const listLoading = listState.loading
+  const listError = listState.error
+    ? listState.error.message || '상품 목록을 불러오지 못했습니다.'
+    : ''
+
+  // 상품 상세 조회 (선택한 상품이 없으면 조회하지 않음)
+  const detailState = useAsync(
+    () => (selectedId === null ? null : getProduct(selectedId)),
+    JSON.stringify([selectedId, detailRetryKey])
+  )
+  const detailLoading = selectedId !== null && detailState.loading
+  const detailError = selectedId !== null && detailState.error
+    ? detailState.error.message || '상품 상세 정보를 불러오지 못했습니다.'
+    : ''
+  const selectedProduct =
+    selectedId !== null && !detailState.loading && !detailState.error
+      ? detailState.data
+      : null
+
+  // 상세를 열거나 닫을 때 입력 상태를 초기화
+  function selectProduct(id) {
+    setSelectedId(id)
     setEditing(false)
     setStockQuantity('')
     setStockError('')
     setStockMessage('')
-  }, [selectedId])
+  }
 
   // 입고 수량 저장
   async function handleAddStock(event) {
@@ -104,10 +125,11 @@ function AdminProducts() {
     setStockError('')
     setStockMessage('')
     try {
-      const updated = await addProductStock(selectedId, quantity)
-      setSelectedProduct(previous => ({...previous, ...updated, popupName: previous.popupName, description: updated.productDesc || previous.description}))
+      await addProductStock(selectedId, quantity)
       setStockMessage(`재고 ${quantity.toLocaleString()}개가 추가되었습니다.`)
       setStockQuantity('')
+      // 상세와 목록을 다시 조회해 최신 재고를 표시
+      setDetailRetryKey(previous => previous + 1)
       setListRetryKey(previous => previous + 1)
     } catch (error) {
       setStockError(error.response?.data?.message || '재고 추가 결과를 확인하지 못했습니다. 상품 정보를 다시 조회한 뒤 재고를 확인해 주세요.')
@@ -124,7 +146,7 @@ function AdminProducts() {
     setStockBusy(true)
     try {
       await deleteProduct(selectedId)
-      setSelectedId(null)
+      selectProduct(null)
       setListRetryKey(value => value + 1)
     } catch (error) {
       setStockError(error.response?.data?.message || '상품을 삭제하지 못했습니다.')
@@ -133,80 +155,6 @@ function AdminProducts() {
       setStockBusy(false)
     }
   }
-
-  // 상품 목록 조회
-  useEffect(() => {
-    let active = true
-
-    async function loadProducts() {
-      setListLoading(true)
-      setListError('')
-
-      try {
-        const response = await getProducts({ keyword, saleStatus })
-
-        if (!active) return
-
-        setProducts(response.items)
-        setTotal(response.total)
-        setTotalAll(response.totalAll)
-      } catch (error) {
-        if (!active) return
-
-        setProducts([])
-        setTotal(0)
-        setTotalAll(0)
-        setListError(
-          error.message || '상품 목록을 불러오지 못했습니다.'
-        )
-      } finally {
-        if (active) setListLoading(false)
-      }
-    }
-
-    loadProducts()
-
-    return () => {
-      active = false
-    }
-  }, [keyword, saleStatus, listRetryKey])
-
-  // 상품 상세 조회
-  useEffect(() => {
-    let active = true
-
-    async function loadProduct() {
-      setSelectedProduct(null)
-      setDetailError('')
-
-      if (selectedId === null) {
-        setDetailLoading(false)
-        return
-      }
-
-      setDetailLoading(true)
-
-      try {
-        const response = await getProduct(selectedId)
-
-        if (active) setSelectedProduct(response)
-      } catch (error) {
-        if (active) {
-          setDetailError(
-            error.message || '상품 상세 정보를 불러오지 못했습니다.'
-          )
-        }
-      } finally {
-        if (active) setDetailLoading(false)
-      }
-    }
-
-    loadProduct()
-
-    return () => {
-      active = false
-    }
-  }, [selectedId, detailRetryKey])
 
   // 필터 초기화
   function handleReset() {
@@ -241,8 +189,7 @@ function AdminProducts() {
     setShowCreateForm(false)
     setKeyword('')
     setSaleStatus('')
-    setSelectedProduct(null)
-    setSelectedId(product.prdId)
+    selectProduct(product.prdId)
     setListRetryKey((previous) => previous + 1)
 
     setNotice(
@@ -437,7 +384,7 @@ function AdminProducts() {
                         aria-label={`${product.productName} 상세 보기`}
                         aria-expanded={selectedId === product.prdId}
                         aria-haspopup="dialog"
-                        onClick={() => setSelectedId(product.prdId)}
+                        onClick={() => selectProduct(product.prdId)}
                       >
                         상세 보기
                       </button>
@@ -461,7 +408,7 @@ function AdminProducts() {
       {/* 상품 상세 */}
 
         {selectedId !== null && (
-          <AdminDetailModal title="상품 상세" busy={stockBusy} onClose={() => setSelectedId(null)}>
+          <AdminDetailModal title="상품 상세" busy={stockBusy} onClose={() => selectProduct(null)}>
           <section
             className="admin-panel product-admin-detail"
             aria-busy={detailLoading}

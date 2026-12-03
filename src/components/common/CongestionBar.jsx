@@ -1,4 +1,4 @@
-import React from 'react'
+
 
 export default function CongestionBar({ reserved, capacity }){
   const pct = capacity > 0 ? Math.min(100, Math.round((reserved / capacity) * 100)) : 0

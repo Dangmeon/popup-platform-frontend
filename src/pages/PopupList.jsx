@@ -16,8 +16,16 @@ export default function PopupList() {
   const [category, setCategory] = useState('전체')
   const [stage, setStage] = useState('ALL')
   const [searchWord, setSearchWord] = useState(q)
+  const [syncedQuery, setSyncedQuery] = useState(q + '|' + location.key)
 
-  useEffect(() => { setKeyword(q); setSearchWord(q) }, [q, location.key])
+  // 주소의 검색어가 바뀌거나 다시 이동하면 입력창을 맞춘다
+  const currentQuery = q + '|' + location.key
+  if (syncedQuery !== currentQuery) {
+    setSyncedQuery(currentQuery)
+    setKeyword(q)
+    setSearchWord(q)
+  }
+
   useEffect(() => {
     const timer = setTimeout(() => setSearchWord(keyword.trim()), 250)
     return () => clearTimeout(timer)

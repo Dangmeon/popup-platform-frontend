@@ -1,4 +1,5 @@
 import { getSlotUnavailableReason } from '../../utils/reservationAvailability'
+import { useNow } from '../../hooks/useNow.js'
 import './TimeSlotSelector.css'
 
 function TimeSlotSelector({
@@ -7,10 +8,14 @@ function TimeSlotSelector({
   onTimeSelect,
   timeSlots = [],
   peopleCount = 1,
-  now = Date.now(),
+  now: nowProp,
   loading = false,
   disabled = false,
 }) {
+  // 부모가 now를 주지 않으면 직접 1초마다 갱신
+  const ownNow = useNow(1000, nowProp === undefined)
+  const now = nowProp ?? ownNow
+
   // 선택 날짜의 회차
   const dateSlots = timeSlots
     .filter((slot) => slot.slotDate === selectedDate)

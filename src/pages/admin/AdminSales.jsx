@@ -12,8 +12,11 @@ export default function AdminSales() {
   // 조회 대상 팝업 목록
   useEffect(() => {
     let active = true
-    setPopupError('')
-    getPopups().then(result => { if (active) setPopups(result.items) }).catch(e => { if (active) setPopupError(errorText(e)) })
+    getPopups().then(result => {
+      if (!active) return
+      setPopupError('')
+      setPopups(result.items)
+    }).catch(e => { if (active) setPopupError(errorText(e)) })
     return () => { active = false }
   }, [retry])
   // 관리자 매출 화면

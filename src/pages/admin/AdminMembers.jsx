@@ -1,6 +1,7 @@
 import AdminDetailModal from '../../components/admin/AdminDetailModal.jsx'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { getMembers } from '../../api/admin/memberApi.js'
+import { useAsync } from '../../hooks/useAsync.js'
 import './AdminMembers.css'
 
 const memberRoles = { USER: '일반 회원', ADMIN: '관리자', MANAGER: '매니저' }
@@ -8,31 +9,18 @@ const memberRoles = { USER: '일반 회원', ADMIN: '관리자', MANAGER: '매�
 const rolePriority = { ADMIN: 0, MANAGER: 1 }
 
 function AdminMembers() {
-  const [allMembers, setAllMembers] = useState([])
-  const [listLoading, setListLoading] = useState(true)
-  const [listError, setListError] = useState('')
   const [keyword, setKeyword] = useState('')
   const [selectedMember, setSelectedMember] = useState(null)
   const [listRetryKey, setListRetryKey] = useState(0)
 
-  // 관리자 회원 목록 조회
-  useEffect(() => {
-    const controller = new AbortController()
-    const { signal } = controller
-    setListLoading(true)
-    setListError('')
-    getMembers({ signal }).then(items => {
-      if (!signal.aborted) setAllMembers(items)
-    }).catch(error => {
-      if (signal.aborted) return
-      const status = error.response?.status
-      const message = status === 401 ? '다시 로그인해 주세요.' :
-        status === 403 ? '회원 목록을 조회할 권한이 없습니다.' : '회원 목록을 불러오지 못했습니다.'
-      setAllMembers([])
-      setListError(message)
-    }).finally(() => { if (!signal.aborted) setListLoading(false) })
-    return () => controller.abort()
-  }, [listRetryKey])
+  // 관리자 회원 목록 조회 (listRetryKey가 바뀌면 다시 조회)
+  const membersState = useAsync(signal => getMembers({ signal }), listRetryKey)
+  const allMembers = membersState.data ?? []
+  const listLoading = membersState.loading
+  const errorStatus = membersState.error?.response?.status
+  const listError = !membersState.error ? '' :
+    errorStatus === 401 ? '다시 로그인해 주세요.' :
+    errorStatus === 403 ? '회원 목록을 조회할 권한이 없습니다.' : '회원 목록을 불러오지 못했습니다.'
 
   // 이름·이메일 검색 및 권한 우선 정렬
   const query = keyword.trim().toLowerCase()

@@ -1,9 +1,9 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import axiosInstance from '../api/axiosInstance.js'
 import { createOrder, getApiError, getRecentDelivery } from '../api/orderApi.js'
 import { requestTossPayment } from '../api/tossPayments.js'
 import '../styles/Checkout.css'
+import { useState, useRef, useEffect, useMemo } from 'react'
 
 // 장바구니에서 넘어온 상품이 없을 때 보여줄 임시 상품
 const SAMPLE_ITEMS = [

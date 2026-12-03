@@ -6,6 +6,7 @@ import {getPopups,getPopup} from '../../api/admin/popupApi.js'
 import {assignManager,changePopupOperation,deletePopup,getManagers,popupPayload,savePopup} from '../../api/admin/popupActions.js'
 import {uploadProductImage} from '../../api/admin/productApi.js'
 import {errorText} from '../../api/admin/liveUtils.js'
+import {useAsync} from '../../hooks/useAsync.js'
 import './AdminPopups.css'
 import './PopupManagement.css'
 
@@ -20,25 +21,24 @@ function Modal({title,busy,onClose,children}) {
 }
 
 export default function AdminPopups() {
-  const [items,setItems]=useState([]),[total,setTotal]=useState(0),[loading,setLoading]=useState(true),[error,setError]=useState('')
   const [keyword,setKeyword]=useState(''),[status,setStatus]=useState(''),[retry,setRetry]=useState(0)
   const [detailTab,setDetailTab]=useState('info'),[slotBusy,setSlotBusy]=useState(false)
   const [selected,setSelected]=useState(null),[detailLoading,setDetailLoading]=useState(false)
-  const [managers,setManagers]=useState(null),[managerError,setManagerError]=useState(''),[managerRetry,setManagerRetry]=useState(0)
+  const [managerRetry,setManagerRetry]=useState(0)
   const [dialog,setDialog]=useState(null),[form,setForm]=useState(blank),[managerEmail,setManagerEmail]=useState(''),[confirmation,setConfirmation]=useState('')
   const [image,setImage]=useState(null),[busy,setBusy]=useState(false),[actionError,setActionError]=useState(''),[notice,setNotice]=useState('')
   const mounted=useRef(false),lock=useRef(false),version=useRef(0),uploaded=useRef(null)
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;version.current+=1}},[])
-  useEffect(()=>{
-    let active=true;setLoading(true);setError('')
-    getPopups({keyword,status}).then(data=>{if(active){setItems(data.items);setTotal(data.totalAll)}}).catch(err=>{if(active){setItems([]);setError(errorText(err))}}).finally(()=>{if(active)setLoading(false)})
-    return()=>{active=false}
-  },[keyword,status,retry])
-  useEffect(()=>{
-    let active=true;setManagers(null);setManagerError('')
-    getManagers().then(rows=>{if(active)setManagers(rows)}).catch(err=>{if(active)setManagerError(errorText(err))})
-    return()=>{active=false}
-  },[managerRetry])
+  // 팝업 목록 조회 (검색어·상태·retry가 바뀌면 다시 조회)
+  const list=useAsync(()=>getPopups({keyword,status}),JSON.stringify([keyword,status,retry]))
+  const items=list.data?.items ?? []
+  const total=list.data?.totalAll ?? 0
+  const loading=list.loading
+  const error=list.error ? errorText(list.error) : ''
+  // 담당 매니저 목록 조회
+  const managerList=useAsync(()=>getManagers(),managerRetry)
+  const managers=managerList.data
+  const managerError=managerList.error ? errorText(managerList.error) : ''
   const managerLabel=popup=>{
     if(popup.managerId==null)return '미배정'
     const manager=managers?.find(row=>row.id===popup.managerId)

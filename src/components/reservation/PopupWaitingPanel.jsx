@@ -68,15 +68,16 @@ export default function PopupWaitingPanel({popup,popId,demo}) {
     return()=>{alive=false;clearTimeout(timer);document.removeEventListener('visibilitychange',resume)}
   },[owner,popId,demo,key,retry])
 
-  const connection=useRealtimeTopics(record && isActive(record) ? [`/topic/waitings/${record.waitingId}`] : [], !demo && Boolean(owner), ()=>setRetry(v=>v+1))
+  useRealtimeTopics(record && isActive(record) ? [`/topic/waitings/${record.waitingId}`] : [], !demo && Boolean(owner), ()=>setRetry(v=>v+1))
   const opening=getWaitingOpeningState(now)
+  const showToast=app.showToast
   const calledNotice=useRef(null)
   useEffect(()=>{
     if(record?.status==='CALLED' && calledNotice.current!==record.waitingId){
       calledNotice.current=record.waitingId
-      app.showToast('입장 호출을 받았어요. 현장 직원에게 확인해 주세요.')
+      showToast('입장 호출을 받았어요. 현장 직원에게 확인해 주세요.')
     }
-  },[record,app.showToast])
+  },[record,showToast])
   const reason=demo ? '현장 접수를 준비 중입니다.' : getWaitingUnavailableReason(currentPopup,now)
   async function register(event){
     event.preventDefault()
@@ -102,7 +103,7 @@ export default function PopupWaitingPanel({popup,popId,demo}) {
       if(!active.current)return
       const unknown=started && (received || !requestError.response && Boolean(requestError.request) || requestError.response?.status>=500)
       setUncertain(Boolean(unknown))
-      if(!unknown){try{sessionStorage.removeItem(key)}catch{}}
+      if(!unknown){try{sessionStorage.removeItem(key)}catch{/* 저장소 오류는 무시 */}}
       setError(unknown ? '접수 결과가 불확실해 재등록을 막았습니다. 내역 또는 현장 담당자를 통해 확인해 주세요.' : errorText(requestError))
     }finally{lock.current=false;if(active.current)setBusy(false)}
   }

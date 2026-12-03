@@ -49,7 +49,8 @@ function ActivityPage({ owner }) {
   const mutationVersion = useRef(0)
   const calledIds = useRef(new Set())
   const app = useApp()
-  const connection = useRealtimeTopics(waitings.map(row=>`/topic/waitings/${row.waitingId}`), Boolean(owner), ()=>waitingRefresh.current?.())
+  const { showToast } = app
+  useRealtimeTopics(waitings.map(row=>`/topic/waitings/${row.waitingId}`), Boolean(owner), ()=>waitingRefresh.current?.())
 
   useEffect(() => {
     mounted.current = true
@@ -104,10 +105,10 @@ function ActivityPage({ owner }) {
     for(const row of waitings){
       if(row.status==='CALLED'&&!calledIds.current.has(row.waitingId)){
         calledIds.current.add(row.waitingId)
-        app.showToast('입장 호출을 받았어요. 웨이팅 내역을 확인해 주세요.')
+        showToast('입장 호출을 받았어요. 웨이팅 내역을 확인해 주세요.')
       }
     }
-  },[waitings,app.showToast])
+  },[waitings,showToast])
 
   async function handleCancel(id) {
     if (cancelLock.current || !window.confirm('이 팝업의 현장 대기를 취소하시겠습니까?')) return

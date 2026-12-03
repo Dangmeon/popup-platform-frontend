@@ -169,12 +169,8 @@ function CartPage({ authed }) {
     setActionError('')
 
     const results = await Promise.allSettled(cartIds.map((id) => deleteCartItem(id)))
-    let latest = null
-    try {
-      latest = await getCart()
-    } catch {
-      latest = null
-    }
+    // 최신 장바구니 조회에 실패하면 null로 처리합니다.
+    const latest = await getCart().catch(() => null)
 
     if (mounted.current) {
       const removed = new Set(cartIds.filter((_, idx) => results[idx].status === 'fulfilled'))
@@ -226,9 +222,9 @@ function CartPage({ authed }) {
 
   const [recommendedGoods, setRecommendedGoods] = useState([])
   useEffect(() => {
+    if (!authed) return
     let active = true
-    setRecommendedGoods([])
-    if (authed) getPopups().then(async stores => {
+    getPopups().then(async stores => {
       const batches = await Promise.allSettled(stores.map(store => getPopupProducts(store.id)))
       const rows = batches.flatMap(result => result.status === 'fulfilled' ? result.value : [])
       const seen = new Set()
@@ -237,6 +233,8 @@ function CartPage({ authed }) {
     }).catch(() => {})
     return () => { active = false }
   }, [authed])
+  // 로그아웃 상태에서는 추천 목록을 보여주지 않습니다.
+  const shownGoods = authed ? recommendedGoods : []
 
   let body
   if (loading) {
@@ -420,11 +418,11 @@ function CartPage({ authed }) {
       </div>
 
       {/* 하단: 함께 보면 좋은 상품 추천 영역 */}
-      {recommendedGoods.length > 0 && (
+      {shownGoods.length > 0 && (
         <section style={{ marginTop: '48px', background: '#fff', border: '1px solid #e5e8eb', borderRadius: '16px', padding: '24px', overflow: 'hidden' }}>
           <h3 style={{ fontSize: '18px', fontWeight: '700', marginBottom: '16px' }}>함께 보면 좋은 상품</h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '16px' }}>
-            {recommendedGoods.map((g) => {
+            {shownGoods.map((g) => {
               const targetId = resolveRecommendedId(g)
               return (
                 <Link

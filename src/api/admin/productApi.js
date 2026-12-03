@@ -40,7 +40,9 @@ export async function uploadProductImage(file) {
 }
 
 export async function updateProduct(prdId, data) {
-  const { stock, ...payload } = productPayload(data)
+  // 수정할 때는 재고(stock)를 서버로 보내지 않습니다.
+  const payload = productPayload(data)
+  delete payload.stock
   return (await http.put(`/api/admin/products/${id(prdId)}`, payload)).data
 }
 

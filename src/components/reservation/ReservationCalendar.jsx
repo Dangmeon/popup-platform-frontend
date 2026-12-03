@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { getSlotUnavailableReason } from '../../utils/reservationAvailability'
+import { useNow } from '../../hooks/useNow.js'
 import './ReservationCalendar.css'
 
 // 한국 기준 현재 월
@@ -34,10 +35,14 @@ function ReservationCalendar({
   onDateSelect,
   timeSlots = [],
   peopleCount = 1,
-  now = Date.now(),
+  now: nowProp,
   loading = false,
   disabled = false,
 }) {
+  // 부모가 now를 주지 않으면 직접 1초마다 갱신
+  const ownNow = useNow(1000, nowProp === undefined)
+  const now = nowProp ?? ownNow
+
   // 표시할 월
   const [monthIndex, setMonthIndex] = useState(
     getCurrentMonthIndex

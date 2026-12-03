@@ -14,6 +14,7 @@ import {
 
 const AppContext = createContext(null)
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useApp = () => useContext(AppContext)
 
 // 임시 데이터 조회
@@ -189,7 +190,8 @@ export function AppProvider({ children }) {
       ) {
         clearAccessToken()
         throw new Error(
-          '회원 인증을 확인하지 못했습니다. 다시 로그인해 주세요.'
+          '회원 인증을 확인하지 못했습니다. 다시 로그인해 주세요.',
+          { cause: error }
         )
       }
 

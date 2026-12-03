@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import http from '../../api/axiosInstance.js'
 import { rows } from '../../api/admin/liveUtils.js'
+import { useAsync } from '../../hooks/useAsync.js'
 import SalesPeriodSummary from '../../components/common/SalesPeriodSummary.jsx'
 import PopqIcon from '../../components/common/PopqIcon.jsx'
 import './AdminDashboard.css'
@@ -21,34 +22,30 @@ const getOrderStatus = status => orderStatusLabels[status] || status || '—'
 const getCrowdingStatus = percent => percent >= 80 ? '혼잡' : percent >= 50 ? '보통' : '여유'
 
 export default function AdminDashboard() {
-  const [dashboard, setDashboard] = useState(null)
-  const [ranking, setRanking] = useState(null)
-  const [error, setError] = useState('')
-  const [rankingError, setRankingError] = useState('')
-  const [loading, setLoading] = useState(true)
   const [retry, setRetry] = useState(0)
   const [chartType, setChartType] = useState('all')
 
-  // 운영 지표와 예약 인기 순위 조회
-  useEffect(() => {
-    const controller = new AbortController()
-    const { signal } = controller
-    setLoading(true)
-    setError('')
-    setRankingError('')
-    http.get('/api/admin/dashboard', { signal }).then(({ data }) => {
-      if (cards.some(([, field]) => !Number.isSafeInteger(data?.[field])) ||
-          listFields.some(field => !Array.isArray(data?.[field]))) {
-        throw new Error('운영 현황 응답을 확인하지 못했습니다.')
-      }
-      if (!signal.aborted) setDashboard(data)
-    }).catch(() => { if (!signal.aborted) setError('운영 현황을 불러오지 못했습니다.') })
-      .finally(() => { if (!signal.aborted) setLoading(false) })
-    http.get('/api/admin/popups/ranking', { signal, params: { days: 7, limit: 3 } })
-      .then(({ data }) => { if (!signal.aborted) setRanking(rows(data)) })
-      .catch(() => { if (!signal.aborted) setRankingError('팝업 순위를 불러오지 못했습니다.') })
-    return () => controller.abort()
-  }, [retry])
+  // 운영 지표 조회 (retry가 바뀌면 다시 조회)
+  const dashboardState = useAsync(async signal => {
+    const { data } = await http.get('/api/admin/dashboard', { signal })
+    if (cards.some(([, field]) => !Number.isSafeInteger(data?.[field])) ||
+        listFields.some(field => !Array.isArray(data?.[field]))) {
+      throw new Error('운영 현황 응답을 확인하지 못했습니다.')
+    }
+    return data
+  }, retry)
+
+  // 예약 인기 순위 조회
+  const rankingState = useAsync(async signal => {
+    const { data } = await http.get('/api/admin/popups/ranking', { signal, params: { days: 7, limit: 3 } })
+    return rows(data)
+  }, retry)
+
+  const dashboard = dashboardState.data
+  const loading = dashboardState.loading
+  const error = dashboardState.error ? '운영 현황을 불러오지 못했습니다.' : ''
+  const ranking = rankingState.data
+  const rankingError = rankingState.error ? '팝업 순위를 불러오지 못했습니다.' : ''
 
   const { weeklyReservations = [], popupCrowding = [], recentOrders = [], lowStockProducts = [] } = dashboard ?? {}
   const maxReservation = Math.max(1, ...weeklyReservations.map(row => Math.max(row.reserved, row.entered)))

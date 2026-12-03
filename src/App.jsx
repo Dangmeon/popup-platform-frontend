@@ -302,18 +302,21 @@ function App() {
     error: '',
   })
 
-  // 요청 관리
-  const requestLock = useRef(false)
-  const uncertainCreation = useRef(false)
-  const reservationRef = useRef(reservation)
-  reservationRef.current = reservation
-
   const username = app.isAuthenticated
     ? app.currentUser?.username
     : null
 
+  // 요청 관리
+  const requestLock = useRef(false)
+  const uncertainCreation = useRef(false)
+  const reservationRef = useRef(reservation)
   const currentUsername = useRef(username)
-  currentUsername.current = username
+
+  // 최신 값을 ref에 보관합니다. (렌더 중이 아니라 effect에서 갱신)
+  useEffect(() => {
+    reservationRef.current = reservation
+    currentUsername.current = username
+  }, [reservation, username])
 
   useEffect(() => {
     const timer = setTimeout(() => setLoading(false), 1200)
@@ -326,13 +329,13 @@ function App() {
 
     let active = true
 
-    setRecovery({
-      owner: username,
-      status: 'loading',
-      error: '',
-    })
-
     async function restoreReservation() {
+      setRecovery({
+        owner: username,
+        status: 'loading',
+        error: '',
+      })
+
       try {
         const existing = reservationRef.current
         if (requestedReservationId !== null &&
@@ -642,7 +645,7 @@ function App() {
         }
       }
 
-      throw new Error(getReservationError(error))
+      throw new Error(getReservationError(error), { cause: error })
     } finally {
       requestLock.current = false
     }
@@ -886,7 +889,7 @@ function App() {
         setReservationError(message)
       }
 
-      throw new Error(message)
+      throw new Error(message, { cause: error })
     } finally {
       requestLock.current = false
       setManaging(false)

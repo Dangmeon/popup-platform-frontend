@@ -10,29 +10,34 @@ export default function HeaderSearch() {
   const [keyword, setKeyword] = useState('')
   const [open, setOpen] = useState(false)
   const [popups, setPopups] = useState(null)
-
-  const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [prevLocationKey, setPrevLocationKey] = useState(location.key)
+  const [prevOpen, setPrevOpen] = useState(open)
+
+  // 화면 이동 시 추천 목록 닫기
+  if (prevLocationKey !== location.key) {
+    setPrevLocationKey(location.key)
+    setOpen(false)
+  }
+
+  // 닫히면 이전 오류를 지워 다음에 열 때 다시 조회
+  if (prevOpen !== open) {
+    setPrevOpen(open)
+    if (!open) setError('')
+  }
 
   const query = keyword.trim().toLowerCase()
   const shouldLoad = open && popups === null
-
-  useEffect(() => {
-    setOpen(false)
-  }, [location.key])
+  const loading = shouldLoad && !error
 
   // 추천 팝업 조회
   useEffect(() => {
     if (!shouldLoad) return
     let active = true
-    setLoading(true)
-    setError('')
     getPopups().then(rows => {
       if (active) setPopups(rows)
     }).catch(() => {
       if (active) setError('추천 팝업을 불러오지 못했어요.')
-    }).finally(() => {
-      if (active) setLoading(false)
     })
     return () => { active = false }
   }, [shouldLoad])

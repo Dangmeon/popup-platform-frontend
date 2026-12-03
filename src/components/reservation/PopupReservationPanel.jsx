@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useRealtimeTopics } from '../../hooks/useRealtimeTopics.js'
+import { useNow } from '../../hooks/useNow.js'
 import { useApp } from '../../context/AppContext.jsx'
 import { getTimeSlots } from '../../api/timeSlotApi.js'
 import { getSlotUnavailableReason } from '../../utils/reservationAvailability.js'
@@ -47,7 +47,7 @@ function Panel({ popup, popId, demo, onCreateHold }) {
   const [loading,setLoading] = useState(!demo)
   const [error,setError] = useState('')
   const [retry,setRetry] = useState(0)
-  const [now,setNow] = useState(Date.now)
+  const now = useNow()
   const [review,setReview] = useState(false)
   const [reviewHold,setReviewHold] = useState(null)
   const [busy,setBusy] = useState(false)
@@ -56,7 +56,6 @@ function Panel({ popup, popId, demo, onCreateHold }) {
   const lock = useRef(false)
   const alive = useRef(false)
   useEffect(() => {alive.current=true;return () => {alive.current=false}},[])
-  useEffect(() => { const timer=setInterval(()=>setNow(Date.now()),1000); return ()=>clearInterval(timer) },[])
 
   // 새로고침 없이 5초 간격 조회. 숨겨진 탭에서는 대기하고 요청을 겹치지 않습니다.
   useEffect(() => {
@@ -70,19 +69,20 @@ function Panel({ popup, popId, demo, onCreateHold }) {
       finally {running=false;if(active){setLoading(false);timer=setTimeout(load,5000)}}
     }
     function resume() { clearTimeout(timer);load() }
-    setLoading(true);load()
+    load()
     document.addEventListener('visibilitychange',resume)
     return ()=>{active=false;clearTimeout(timer);document.removeEventListener('visibilitychange',resume)}
   },[demo,popId,app.isAuthenticated,retry])
 
-  const connection=useRealtimeTopics(slots.map(slot=>`/topic/timeSlot/${slot.timeSlotId}`), !demo && app.isAuthenticated, ()=>setRetry(v=>v+1))
   const selected=slots.find(slot=>slot.timeSlotId===slotId && slot.slotDate===date)
   const reason=selected ? getSlotUnavailableReason(selected,people,now) : ''
-  // 회차 마감 시 선택을 해제합니다. 전송 중에는 선택을 유지합니다.
-  useEffect(()=>{
-    if (busy || reviewHold?.reservationStatus === 'HOLD' || !slotId || loading || error) return
-    if (!selected || reason) {setSlotId(null);setReview(false);setNotice(`${reason || '회차가 변경되었습니다.'} 다른 회차를 선택해 주세요.`)}
-  },[selected,reason,slotId,busy,loading,error])
+  // 회차 마감 시 선택을 해제합니다(렌더 중 조정). 전송 중이거나 임시 예약 중에는 선택을 유지합니다.
+  const selectionLost = !busy && reviewHold?.reservationStatus !== 'HOLD' && Boolean(slotId) && !loading && !error && (!selected || Boolean(reason))
+  if (selectionLost) {
+    setSlotId(null)
+    setReview(false)
+    setNotice(`${reason || '회차가 변경되었습니다.'} 다른 회차를 선택해 주세요.`)
+  }
 
   // 예약 임시 선점
   async function prepareReview() {
@@ -102,7 +102,7 @@ function Panel({ popup, popId, demo, onCreateHold }) {
   // 예약 확정 처리
   async function confirm() {
     if(lock.current || (!selected && !reviewHold?.slot) || demo) return
-    const latestReason=reviewHold?.reservationStatus==='HOLD' ? '' : getSlotUnavailableReason(selected,people,Date.now())
+    const latestReason=reviewHold?.reservationStatus==='HOLD' ? '' : getSlotUnavailableReason(selected,people,now)
     if(latestReason){setSubmitError(latestReason);return}
     if(typeof onCreateHold!=='function'){setSubmitError('현재 예약을 진행할 수 없습니다. 잠시 후 다시 시도해 주세요.');return}
     lock.current=true;setBusy(true);setSubmitError('')
@@ -116,7 +116,7 @@ function Panel({ popup, popId, demo, onCreateHold }) {
     {mode==='waiting' ? <PopupWaitingPanel popup={popup} popId={popId} demo={demo} /> : <>
       <div className="rp-panel-heading"><span className="rp-eyebrow">VISIT RESERVATION</span><h2>방문할 날짜를 선택하세요</h2><p>날짜와 회차를 고르면 마지막에 한 번 더 확인해요.</p></div>
       {!demo && !app.isAuthenticated ? <div className="rp-login"><p>예약 회차는 로그인 후 확인할 수 있어요.</p><Link className="rp-primary" to="/login">로그인하기</Link></div> : <>
-        {error && <div className="rp-error" role="alert">{error}<button type="button" className="rp-secondary" disabled={busy} onClick={()=>setRetry(v=>v+1)}>다시 조회</button></div>}
+        {error && <div className="rp-error" role="alert">{error}<button type="button" className="rp-secondary" disabled={busy} onClick={()=>{setLoading(true);setRetry(v=>v+1)}}>다시 조회</button></div>}
         <ReservationCalendar selectedDate={date} onDateSelect={value=>{setDate(value);setSlotId(null);setNotice('')}} timeSlots={error ? [] : slots} peopleCount={people} now={now} loading={loading} disabled={busy || Boolean(reviewHold) || Boolean(error)} />
         <TimeSlotSelector selectedDate={date} selectedTimeSlotId={slotId} onTimeSelect={slot=>{setSlotId(slot.timeSlotId);setNotice('')}} timeSlots={slots} peopleCount={people} now={now} loading={loading} disabled={busy || Boolean(reviewHold) || Boolean(error)} />
         <div className="rp-people"><div><strong>예약 인원</strong><small>본인 포함 최대 3명</small></div><div><button type="button" aria-label="예약 인원 줄이기" disabled={people<=1||busy||Boolean(reviewHold)} onClick={()=>setPeople(v=>v-1)}>−</button><span>{people}</span><button type="button" aria-label="예약 인원 늘리기" disabled={people>=3||busy||Boolean(reviewHold)} onClick={()=>setPeople(v=>v+1)}>+</button></div></div>

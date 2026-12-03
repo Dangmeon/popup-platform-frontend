@@ -14,13 +14,22 @@ const areas = [
 ]
 const empty = []
 const sdkKey = import.meta.env.VITE_NAVER_MAP_CLIENT_ID?.trim()
+const LOADING_MESSAGE = '지도와 팝업 위치를 불러오는 중이에요.'
 
 function PopupMap({ items, selected, onSelect }) {
   const host = useRef(null)
   const mapState = useRef(null)
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState(sdkKey ? LOADING_MESSAGE : '')
   const [ready, setReady] = useState(false)
   const [retry, setRetry] = useState(0)
+
+  // 목록이 바뀌거나 다시 시도하면 지도 상태를 처음으로 되돌림 (렌더 중 조정)
+  const [prevInput, setPrevInput] = useState({ items, retry })
+  if (prevInput.items !== items || prevInput.retry !== retry) {
+    setPrevInput({ items, retry })
+    setReady(false)
+    setMessage(sdkKey ? LOADING_MESSAGE : '')
+  }
 
   useEffect(() => {
     if (!sdkKey) return
@@ -30,8 +39,6 @@ function PopupMap({ items, selected, onSelect }) {
     let map
     const markers = []
     const container = host.current
-    setReady(false)
-    setMessage('지도와 팝업 위치를 불러오는 중이에요.')
 
     async function showMap() {
       try {

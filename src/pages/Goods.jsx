@@ -1,12 +1,14 @@
 import { getProductSaleInfo } from '../utils/productSaleState.js'
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { getPopups, getPopupProducts } from '../api/popupApi.js'
 import { useApp } from '../context/AppContext.jsx'
 import { addCartItem } from '../api/cartApi'
+import { useAsync } from '../hooks/useAsync.js'
 import '../styles/Goods.css'
 
 const PAGE_SIZE = 20
+const EMPTY_GOODS = []
 
 function formatPrice(price) {
   return price > 0 ? `${price.toLocaleString()}원` : '가격 미정'
@@ -94,46 +96,32 @@ export default function Goods() {
   const [category, setCategory] = useState('전체')
   const [saleFilter, setSaleFilter] = useState('ON_SALE')
   const [bannerIdx, setBannerIdx] = useState(0)
-  const [goods, setGoods] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
   const [page, setPage] = useState(1)
   const [sort, setSort] = useState('default')
   const isFirstFilterRender = useRef(true)
 
-  useEffect(() => {
-    let alive = true
-    setLoading(true)
-    setError('')
-    setGoods([])
-    async function load() {
-      try {
-        const stores = await getPopups()
-        const storeList = Array.isArray(stores) ? stores : []
-        const batches = await Promise.all(
-          storeList.map(async (store) => {
-            const items = await getPopupProducts(store.id)
-            const listItems = Array.isArray(items) ? items : []
-            return listItems.map((item) => ({
-              ...item,
-              popupId: String(store.id),
-              popupName: store.title,
-            }))
-          })
-        )
-        if (alive) setGoods(batches.flat())
-      } catch {
-        if (alive) setError('상품을 불러오지 못했어요. 다시 시도해 주세요.')
-      } finally {
-        if (alive) setLoading(false)
-      }
-    }
-    load()
-    return () => {
-      alive = false
-    }
-  }, [retry])
+  // 팝업별 상품 전체 조회
+  async function loadGoods() {
+    const stores = await getPopups()
+    const storeList = Array.isArray(stores) ? stores : []
+    const batches = await Promise.all(
+      storeList.map(async (store) => {
+        const items = await getPopupProducts(store.id)
+        const listItems = Array.isArray(items) ? items : []
+        return listItems.map((item) => ({
+          ...item,
+          popupId: String(store.id),
+          popupName: store.title,
+        }))
+      })
+    )
+    return batches.flat()
+  }
+
+  const { data: loadedGoods, error: loadError, loading } = useAsync(loadGoods, retry)
+  const goods = loading || loadError ? EMPTY_GOODS : loadedGoods ?? EMPTY_GOODS
+  const error = loadError ? '상품을 불러오지 못했어요. 다시 시도해 주세요.' : ''
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -188,56 +176,45 @@ export default function Goods() {
     }))
   }, [goods])
 
-  const banners = useMemo(
-    () => [
-      {
-        eyebrow: "THIS WEEK'S DROP",
-        title: '이번 주 인기 굿즈\n지금 바로 만나보세요',
-        sub: '다양한 팝업스토어의\n주목할 만한 굿즈를 모았습니다.',
-        period: null,
-        cta: '전체 굿즈 보기 →',
-        badgeTop: 'WEEKLY',
-        badgeBottom: 'PICK',
-        onAction: () => {
-          setSaleFilter('ALL')
-          setPopup('all')
-          setCategory('전체')
-          document.getElementById('gs-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        },
-      },
-      {
-        eyebrow: 'CATEGORY PICKS',
-        title: '카테고리별 추천 굿즈\n취향대로 골라보세요',
-        sub: '패션·캐릭터·푸드·엔터테인먼트\n각 분야 인기 굿즈를 한눈에.',
-        period: null,
-        cta: '굿즈 목록 보기 →',
-        badgeTop: 'CURATED',
-        badgeBottom: 'ITEMS',
-        onAction: () => {
-          setSaleFilter('ALL')
-          setPopup('all')
-          setCategory('전체')
-          document.getElementById('gs-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        },
-      },
-      {
-        eyebrow: 'NEW ARRIVALS',
-        title: '새롭게 만나는 굿즈\n지금 바로 확인하세요',
-        sub: '현장과 온라인에서 만나는\n다채로운 굿즈 라인업',
-        period: '11.18 - 12.02',
-        cta: '지금 쇼핑하기 →',
-        badgeTop: 'NEW',
-        badgeBottom: 'DROP',
-        onAction: () => {
-          setSaleFilter('ALL')
-          setPopup('all')
-          setCategory('전체')
-          document.getElementById('gs-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        },
-      },
-    ],
-    []
-  )
+  const showAllGoods = () => {
+    setSaleFilter('ALL')
+    setPopup('all')
+    setCategory('전체')
+    document.getElementById('gs-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  const banners = [
+    {
+      eyebrow: "THIS WEEK'S DROP",
+      title: '이번 주 인기 굿즈\n지금 바로 만나보세요',
+      sub: '다양한 팝업스토어의\n주목할 만한 굿즈를 모았습니다.',
+      period: null,
+      cta: '전체 굿즈 보기 →',
+      badgeTop: 'WEEKLY',
+      badgeBottom: 'PICK',
+      onAction: showAllGoods,
+    },
+    {
+      eyebrow: 'CATEGORY PICKS',
+      title: '카테고리별 추천 굿즈\n취향대로 골라보세요',
+      sub: '패션·캐릭터·푸드·엔터테인먼트\n각 분야 인기 굿즈를 한눈에.',
+      period: null,
+      cta: '굿즈 목록 보기 →',
+      badgeTop: 'CURATED',
+      badgeBottom: 'ITEMS',
+      onAction: showAllGoods,
+    },
+    {
+      eyebrow: 'NEW ARRIVALS',
+      title: '새롭게 만나는 굿즈\n지금 바로 확인하세요',
+      sub: '현장과 온라인에서 만나는\n다채로운 굿즈 라인업',
+      period: '11.18 - 12.02',
+      cta: '지금 쇼핑하기 →',
+      badgeTop: 'NEW',
+      badgeBottom: 'DROP',
+      onAction: showAllGoods,
+    },
+  ]
 
   const currentBanner = banners[bannerIdx]
 

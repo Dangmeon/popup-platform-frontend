@@ -30,12 +30,11 @@ export default function AdminOrders() {
   useEffect(() => {
     if (selectedId == null) return
     const controller = new AbortController()
-    setDetail(null); setDetailError(''); setDetailLoading(true)
     http.get(`/api/admin/orders/${selectedId}`, {signal:controller.signal}).then(({data}) => {
       if (controller.signal.aborted) return
       if (data?.orderId !== selectedId || !Array.isArray(data.items)) throw new Error('주문 상세 응답을 확인하지 못했습니다.')
       setDetail(data)
-    }).catch(e => {
+    }).catch(() => {
       if (!controller.signal.aborted) setDetailError('주문 상세를 불러오지 못했습니다.')
     }).finally(() => { if (!controller.signal.aborted) setDetailLoading(false) })
     return () => controller.abort()
@@ -56,6 +55,15 @@ export default function AdminOrders() {
     const interval = setInterval(load, 30000)
     return () => { active = false; clearInterval(interval) }
   }, [retry])
+  // 상세 보기를 열 때·다시 불러올 때 상태를 초기화합니다.
+  function openDetail(row) {
+    setDetail(null); setDetailError(''); setDetailLoading(true)
+    setSelected(row)
+  }
+  function retryDetail() {
+    setDetail(null); setDetailError(''); setDetailLoading(true)
+    setDetailRetry(v => v + 1)
+  }
   // 주문번호 내림차순
   const filtered = (orders || [])
     .filter(row => row.status === status)
@@ -71,11 +79,11 @@ export default function AdminOrders() {
       ))}
     </div>
     <div className="admin-panel" aria-busy={loading}>
-      {error ? <p role="alert">{error}</p> : orders === null ? <p role="status">주문을 불러오고 있어요.</p> : <div className="admin-table-wrapper"><table className="admin-table"><thead><tr><th>주문번호</th><th>주문자</th><th>금액</th><th>상태</th><th>주문 일시</th><th>관리</th></tr></thead><tbody>{filtered.map(row => <tr key={row.orderId}><td>{row.orderId}</td><td>{row.userName}<br />{row.userEmail}</td><td>{money(row.totalPrice)}</td><td>{statuses[row.status] || row.status}</td><td>{date(row.orderedAt)}</td><td><button className="admin-chart-select" aria-haspopup="dialog" onClick={() => setSelected(row)}>상세 보기</button></td></tr>)}{!filtered.length && <tr><td colSpan={6}>{statuses[status]} 주문이 없습니다.</td></tr>}</tbody></table></div>}
+      {error ? <p role="alert">{error}</p> : orders === null ? <p role="status">주문을 불러오고 있어요.</p> : <div className="admin-table-wrapper"><table className="admin-table"><thead><tr><th>주문번호</th><th>주문자</th><th>금액</th><th>상태</th><th>주문 일시</th><th>관리</th></tr></thead><tbody>{filtered.map(row => <tr key={row.orderId}><td>{row.orderId}</td><td>{row.userName}<br />{row.userEmail}</td><td>{money(row.totalPrice)}</td><td>{statuses[row.status] || row.status}</td><td>{date(row.orderedAt)}</td><td><button className="admin-chart-select" aria-haspopup="dialog" onClick={() => openDetail(row)}>상세 보기</button></td></tr>)}{!filtered.length && <tr><td colSpan={6}>{statuses[status]} 주문이 없습니다.</td></tr>}</tbody></table></div>}
     </div>
     {selected && <AdminDetailModal title="주문 상세" onClose={() => setSelected(null)}>
       {detailLoading && <p role="status">주문 상세를 불러오고 있어요.</p>}
-      {detailError && <div role="alert"><p>{detailError}</p><button className="admin-chart-select" onClick={() => setDetailRetry(v => v + 1)}>다시 불러오기</button></div>}
+      {detailError && <div role="alert"><p>{detailError}</p><button className="admin-chart-select" onClick={retryDetail}>다시 불러오기</button></div>}
       {!detailLoading && !detailError && detail?.orderId === selectedId && <>
         <dl>{[['주문번호', detail.orderId], ['결제 주문번호', detail.tossOrderId], ['주문자', detail.userName], ['이메일', detail.userEmail], ['주문 금액', money(detail.totalPrice)], ['주문 상태', statuses[detail.status] || detail.status], ['주문 일시', date(detail.orderedAt)], ['결제 일시', date(detail.paymentAt)]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}</dl>
         <h4>주문 상품</h4>
