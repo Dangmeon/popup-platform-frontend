@@ -12,7 +12,7 @@ export default function HeroCarousel({ slides = [], interval = 4000 }) {
 
   useEffect(() => {
     if (paused || n < 2) return;
-    const timer = setInterval(next, interval);
+    const timer = setInterval(() => setIndex((i) => (i + 1) % n), interval);
     return () => clearInterval(timer);
   }, [paused, n, interval]);
 

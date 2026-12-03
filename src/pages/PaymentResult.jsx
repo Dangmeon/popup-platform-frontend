@@ -1,7 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { confirmPayment, getApiError } from '../api/orderApi.js'
 import '../styles/PaymentResult.css'
+import { useState, useRef, useEffect } from 'react'
 
 const won = n => `₩${Math.round(Number(n)).toLocaleString()}`
 
@@ -18,6 +18,15 @@ const FAIL_MESSAGES = {
   REJECT_CARD_COMPANY: '카드사에서 결제를 거절했어요. 다른 카드로 시도해 주세요.',
 }
 
+// 결제창을 열기 전에 저장해 둔 주문 정보를 읽는다
+function readPendingOrder() {
+  try {
+    return JSON.parse(sessionStorage.getItem('popq_pending_order') || 'null')
+  } catch {
+    return null
+  }
+}
+
 // 결제 성공: 토스가 주소창에 붙여 준 paymentKey, orderId, amount 로 서버에 결제 승인을 요청한다
 export function PaymentSuccess() {
   const [params] = useSearchParams()
@@ -30,67 +39,62 @@ export function PaymentSuccess() {
   const [message, setMessage] = useState('')
   const called = useRef(false) // 승인 요청이 두 번 가지 않게
 
+  // 승인 요청 전에 이미 알 수 있는 오류는 렌더 중에 계산한다
+  const invalid = !paymentKey || !orderId || !amount
+  const [mismatch] = useState(() => {
+    const pending = readPendingOrder()
+    return Boolean(pending && (pending.tossOrderId !== orderId || Number(pending.totalPrice) !== amount))
+  })
+  const blockedMessage = invalid
+    ? '결제 정보가 올바르지 않아요.'
+    : mismatch
+      ? '결제 금액이 주문 금액과 달라서 승인을 중단했어요.'
+      : ''
+  const view = blockedMessage ? 'error' : state
+  const viewMessage = blockedMessage || message
+
   useEffect(() => {
-    if (called.current) return
+    if (blockedMessage || called.current) return
     called.current = true
-
-    if (!paymentKey || !orderId || !amount) {
-      setMessage('결제 정보가 올바르지 않아요.')
-      setState('error')
-      return
-    }
-
-    // 결제창을 열기 전에 저장해 둔 주문 정보와 금액이 같은지 확인
-    let pending = null
-    try {
-      pending = JSON.parse(sessionStorage.getItem('popq_pending_order') || 'null')
-    } catch {
-      pending = null
-    }
-    if (pending && (pending.tossOrderId !== orderId || Number(pending.totalPrice) !== amount)) {
-      setMessage('결제 금액이 주문 금액과 달라서 승인을 중단했어요.')
-      setState('error')
-      return
-    }
 
     confirmPayment({ paymentKey, orderId, amount })
       .then(res => {
-          if (res?.paymentStatus !== 'PAID') {
-              setMessage('결제 완료 여부를 확인할 수 없어요. 잠시 후 주문 내역을 확인해 주세요.')
-              setState('pending')
-              return
-          }
+        if (res?.paymentStatus !== 'PAID') {
+          setMessage('결제 완료 여부를 확인할 수 없어요. 잠시 후 주문 내역을 확인해 주세요.')
+          setState('pending')
+          return
+        }
         sessionStorage.removeItem('popq_pending_order')
         setResult(res)
         setState('done')
       })
-        .catch(err => {
-            const code = err?.response?.data?.code
-            const status = err?.response?.status
+      .catch(err => {
+        const code = err?.response?.data?.code
+        const status = err?.response?.status
 
-            if (
-                code === 'PAYMENT_PROCESSING' ||
-                code === 'PAYMENT_CONNECTION_ERROR' ||
-                code === 'TOSS_SERVER_ERROR' ||
-                code === 'TOSS_PAYMENT_FAILED' ||
-                !err?.response ||
-                status >= 500
-            ) {
-                setMessage(
-                    '결제 결과를 확인 중이에요. 중복 결제를 방지하기 위해 다시 주문하지 말고 잠시 후 주문 내역을 확인해 주세요.'
-                )
-                setState('pending')
-                return
-            }
+        if (
+          code === 'PAYMENT_PROCESSING' ||
+          code === 'PAYMENT_CONNECTION_ERROR' ||
+          code === 'TOSS_SERVER_ERROR' ||
+          code === 'TOSS_PAYMENT_FAILED' ||
+          !err?.response ||
+          status >= 500
+        ) {
+          setMessage(
+            '결제 결과를 확인 중이에요. 중복 결제를 방지하기 위해 다시 주문하지 말고 잠시 후 주문 내역을 확인해 주세요.'
+          )
+          setState('pending')
+          return
+        }
 
-            setMessage(
-                getApiError(err, '결제 승인에 실패했어요. 주문 내역을 확인해 주세요.')
-            )
-            setState('error')
-        })
-  }, [paymentKey, orderId, amount])
+        setMessage(
+          getApiError(err, '결제 승인에 실패했어요. 주문 내역을 확인해 주세요.')
+        )
+        setState('error')
+      })
+  }, [blockedMessage, paymentKey, orderId, amount])
 
-  if (state === 'pending') {
+  if (view === 'pending') {
     return (
         <div className="pr-page">
           <div className="pr-card">
@@ -108,7 +112,7 @@ export function PaymentSuccess() {
               결제 결과를 확인 중이에요
             </h1>
 
-            <p className="pr-desc">{message}</p>
+            <p className="pr-desc">{viewMessage}</p>
 
             <div className="pr-actions">
               <Link
@@ -131,7 +135,7 @@ export function PaymentSuccess() {
     )
   }
 
-  if (state === 'loading') {
+  if (view === 'loading') {
     return (
       <div className="pr-page">
         <div className="pr-card">
@@ -143,13 +147,13 @@ export function PaymentSuccess() {
     )
   }
 
-  if (state === 'error') {
+  if (view === 'error') {
     return (
       <div className="pr-page">
         <div className="pr-card">
           <div className="pr-icon pr-icon-fail">!</div>
           <h1 className="pr-title">결제를 완료하지 못했어요</h1>
-          <p className="pr-desc">{message}</p>
+          <p className="pr-desc">{viewMessage}</p>
           <div className="pr-actions">
               <Link
                   to="/mypage"

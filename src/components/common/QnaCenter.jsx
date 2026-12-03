@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useApp } from '../../context/AppContext.jsx'
 import { deleteQuestion, getMyQnas, getQna, getQnas, qnaCategories, qnaError, saveAnswer, saveQuestion } from '../../api/qnaApi.js'
+import { useAsync } from '../../hooks/useAsync.js'
 import './QnaCenter.css'
 
 const blankQuestion = () => ({category:'ETC', title:'', content:'', secret:true})
 const dateLabel = value => value ? String(value).slice(0,16).replace('T',' ') : '접수 완료'
+const EMPTY_ROWS = []
 
 export default function QnaCenter({ admin = false }) {
   const app = useApp()
@@ -20,12 +22,6 @@ function Center({ admin }) {
   const [status,setStatus] = useState('')
   const [page,setPage] = useState(0)
   const [refresh,setRefresh] = useState(0)
-  const [rows,setRows] = useState([])
-  const [pages,setPages] = useState(0)
-  const [total,setTotal] = useState(null)
-  const [waiting,setWaiting] = useState(null)
-  const [loading,setLoading] = useState(true)
-  const [error,setError] = useState('')
   const [notice,setNotice] = useState('')
   const [editor,setEditor] = useState(null)
   const [question,setQuestion] = useState(blankQuestion)
@@ -39,28 +35,26 @@ function Center({ admin }) {
   const detailVersion = useRef(0)
   useEffect(() => {mounted.current=true; return () => {mounted.current=false;detailVersion.current+=1}},[])
 
-  useEffect(() => {
-    const controller = new AbortController()
-    let active = true
-    setLoading(true);setError('')
-    async function load() {
-      try {
-        if (admin) {
-          const [data,count] = await Promise.all([getQnas({category,status,page,signal:controller.signal}), getQnas({status:'WAITING',size:1,signal:controller.signal})])
-          if (!active) return
-          if (page > 0 && page >= data.totalPages) {setPage(Math.max(0,data.totalPages-1));return}
-          setRows(data.content);setPages(data.totalPages);setTotal(data.totalElements);setWaiting(count.totalElements)
-        } else {
-          const mine = await getMyQnas({signal:controller.signal})
-          if (!active) return
-          setRows(mine);setTotal(mine.length);setWaiting(mine.filter(row=>row.status==='WAITING').length)
-        }
-      } catch (err) { if (active) {setError(qnaError(err));setRows([]);setWaiting(null);setTotal(null)} }
-      finally {if(active)setLoading(false)}
+  // 문의 목록 조회
+  async function loadList(signal) {
+    if (admin) {
+      const [data,count] = await Promise.all([getQnas({category,status,page,signal}), getQnas({status:'WAITING',size:1,signal})])
+      if (page > 0 && page >= data.totalPages) {
+        setPage(Math.max(0,data.totalPages-1))
+        return null
+      }
+      return {rows:data.content, pages:data.totalPages, total:data.totalElements, waiting:count.totalElements}
     }
-    load()
-    return () => {active=false;controller.abort()}
-  },[admin,category,status,page,refresh])
+    const mine = await getMyQnas({signal})
+    return {rows:mine, pages:0, total:mine.length, waiting:mine.filter(row=>row.status==='WAITING').length}
+  }
+
+  const { data:list, error:listFailure, loading } = useAsync(loadList, [admin,category,status,page,refresh].join('|'))
+  const error = listFailure ? qnaError(listFailure) : ''
+  const rows = listFailure ? EMPTY_ROWS : list?.rows ?? EMPTY_ROWS
+  const pages = listFailure ? 0 : list?.pages ?? 0
+  const total = listFailure ? null : list?.total ?? null
+  const waiting = listFailure ? null : list?.waiting ?? null
 
   // 관리 화면을 열어두면 신규 문의를 주기적으로 조회합니다. 전용 알림 API는 추가하지 않습니다.
   useEffect(() => {

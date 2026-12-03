@@ -11,6 +11,7 @@ const menus = [
   { name:'회원 관리',path:'/admin/members',icon:'user' },
   { name:'예약·웨이팅 현황',path:'/admin/visits',icon:'ticket' },
   { name:'사이트 문의 관리',path:'/admin/qnas',icon:'ticket' },
+  { name:'쿠폰 관리',path:'/admin/coupons',icon:'ticket' },
 ]
 export default function AdminSidebar() {
   return <aside className="admin-sidebar">

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { featuredPopups } from '../data/featuredPopups.js'
 import { usePopups } from '../hooks/usePopups.js'
 import { findAddress, loadNaverMaps, streetAddress } from '../utils/naverPopupMap.js'
 import '../styles/NearbyPopups.css'
@@ -15,13 +14,22 @@ const areas = [
 ]
 const empty = []
 const sdkKey = import.meta.env.VITE_NAVER_MAP_CLIENT_ID?.trim()
+const LOADING_MESSAGE = '지도와 팝업 위치를 불러오는 중이에요.'
 
 function PopupMap({ items, selected, onSelect }) {
   const host = useRef(null)
   const mapState = useRef(null)
-  const [message, setMessage] = useState('')
+  const [message, setMessage] = useState(sdkKey ? LOADING_MESSAGE : '')
   const [ready, setReady] = useState(false)
   const [retry, setRetry] = useState(0)
+
+  // 목록이 바뀌거나 다시 시도하면 지도 상태를 처음으로 되돌림 (렌더 중 조정)
+  const [prevInput, setPrevInput] = useState({ items, retry })
+  if (prevInput.items !== items || prevInput.retry !== retry) {
+    setPrevInput({ items, retry })
+    setReady(false)
+    setMessage(sdkKey ? LOADING_MESSAGE : '')
+  }
 
   useEffect(() => {
     if (!sdkKey) return
@@ -31,8 +39,6 @@ function PopupMap({ items, selected, onSelect }) {
     let map
     const markers = []
     const container = host.current
-    setReady(false)
-    setMessage('지도와 팝업 위치를 불러오는 중이에요.')
 
     async function showMap() {
       try {
@@ -122,11 +128,7 @@ export default function NearbyPopups() {
   const items = useMemo(() => {
     const rule = areas.find(([name]) => name === area)?.[1]
     const rows = Array.isArray(data) ? data : empty
-    const featured = featuredPopups.find(popup =>
-      String(popup.id) === requestedId && !popup.isPromoDemo && popup.location)
-    const known = featured && !rows.some(popup => String(popup.id) === requestedId)
-      ? [featured, ...rows] : rows
-    return known.filter(popup =>
+    return rows.filter(popup =>
       popup.location && (String(popup.id) === requestedId || !rule || rule.test(popup.location))
     )
   }, [area, data, requestedId])

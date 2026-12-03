@@ -31,8 +31,15 @@ export default function Header() {
   const menuButton = useRef(null)
   const location = useLocation()
 
-  // 경로 변경·화면 확장 시 모바일 메뉴 닫기
-  useEffect(() => { setMenuOpen(false) }, [location.pathname, location.search])
+  // 경로가 바뀌면 모바일 메뉴 닫기 (렌더 중 조정)
+  const routeKey = location.pathname + location.search
+  const [prevRouteKey, setPrevRouteKey] = useState(routeKey)
+  if (prevRouteKey !== routeKey) {
+    setPrevRouteKey(routeKey)
+    setMenuOpen(false)
+  }
+
+  // 화면 확장 시 모바일 메뉴 닫기
   useEffect(() => {
     const viewport = window.matchMedia('(min-width: 769px)')
     function closeWide() { if (viewport.matches) setMenuOpen(false) }

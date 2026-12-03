@@ -21,6 +21,11 @@ export default function ManagerCenter() {
   return <ManagerLive key={app.currentUser?.username || app.currentUser?.email} />
 }
 
+// 웨이팅 표 (호출·입장 처리는 onAct로 부모에 전달)
+function WaitingTable({ rows, busy, loading, onAct }) {
+  return <div className="mg-table-scroll"><table><thead><tr><th>대기번호</th><th>체크인 코드</th><th>인원</th><th>상태</th><th>처리</th></tr></thead><tbody>{rows.map(r => <tr key={r.waitingId}><td>{r.queueNumber}</td><td>{r.checkInCode || '—'}</td><td>{r.peopleCount}명</td><td>{waitingLabels[r.status] || r.status}</td><td>{r.status === 'WAITING' ? <button className="mg-action" disabled={busy || loading} onClick={() => onAct(r, 'call')}>호출</button> : r.status === 'CALLED' ? <button className="mg-action" disabled={busy || loading || !r.checkInCode} onClick={() => onAct(r, 'checkIn')}>입장 처리</button> : '—'}</td></tr>)}{!rows.length && <tr><td colSpan={5} className="mg-empty">조건에 맞는 웨이팅이 없습니다.</td></tr>}</tbody></table></div>
+}
+
 function ManagerLive() {
   const app = useApp()
   const { pathname } = useLocation()
@@ -35,9 +40,9 @@ function ManagerLive() {
   // 담당 팝업 조회
   useEffect(() => {
     let active = true
-    setPopupError('')
     getPopups().then(result => {
       if (!active) return
+      setPopupError('')
       setPopups(result.items)
       setPopId(previous => result.items.some(p => String(p.popId) === previous) ? previous : String(result.items[0]?.popId || ''))
     }).catch(e => { if (active) { setPopups(null); setPopupError(errorText(e)) } })
@@ -91,9 +96,6 @@ function ManagerLive() {
   function reservationTable(rows) {
     return <div className="mg-table-scroll"><table><thead><tr><th>예약번호</th><th>회원 이메일</th><th>날짜·회차</th><th>인원</th><th>상태</th></tr></thead><tbody>{rows.map(r => <tr key={r.reservationId}><td>{r.reservationId}</td><td>{r.username}</td><td>{r.slotDate}<small>{r.startTime}</small></td><td>{r.peopleCount}명</td><td>{reservationStatusLabels[r.reservationStatus]}</td></tr>)}{!rows.length && <tr><td colSpan={5} className="mg-empty">조건에 맞는 예약이 없습니다.</td></tr>}</tbody></table></div>
   }
-  function waitingTable(rows) {
-    return <div className="mg-table-scroll"><table><thead><tr><th>대기번호</th><th>체크인 코드</th><th>인원</th><th>상태</th><th>처리</th></tr></thead><tbody>{rows.map(r => <tr key={r.waitingId}><td>{r.queueNumber}</td><td>{r.checkInCode || '—'}</td><td>{r.peopleCount}명</td><td>{waitingLabels[r.status] || r.status}</td><td>{r.status === 'WAITING' ? <button className="mg-action" disabled={busy || loading} onClick={() => act(r, 'call')}>호출</button> : r.status === 'CALLED' ? <button className="mg-action" disabled={busy || loading || !r.checkInCode} onClick={() => act(r, 'checkIn')}>입장 처리</button> : '—'}</td></tr>)}{!rows.length && <tr><td colSpan={5} className="mg-empty">조건에 맞는 웨이팅이 없습니다.</td></tr>}</tbody></table></div>
-  }
   // 매니저 화면
   return <div className="mg-shell"><aside className="mg-sidebar">
     <Link className="mg-logo" to="/" aria-label="POPQ 메인으로 이동"><img src="/logo.png" alt="POPQ" /><span>매니저 페이지</span></Link>
@@ -111,9 +113,9 @@ function ManagerLive() {
         <div className="pq-dashboard-sales-heading"><h3>담당 팝업 매출</h3><Link to="/manager/sales">매출 관리 →</Link></div>
         <SalesPeriodSummary popId={popId} refresh={retry} />
       </section>}
-      {mode === 'dashboard' ? <><section className="mg-panel"><div className="mg-panel-title"><h3>오늘 예약 현황</h3><Link to="/manager/reservations">예약 관리 →</Link></div>{reservationTable(daily)}</section><section className="mg-panel"><div className="mg-panel-title"><h3>현재 웨이팅</h3><Link to="/manager/waiting">전체 보기 →</Link></div>{waitingTable([...waiting,...called])}</section></> : <section className="mg-panel">
+      {mode === 'dashboard' ? <><section className="mg-panel"><div className="mg-panel-title"><h3>오늘 예약 현황</h3><Link to="/manager/reservations">예약 관리 →</Link></div>{reservationTable(daily)}</section><section className="mg-panel"><div className="mg-panel-title"><h3>현재 웨이팅</h3><Link to="/manager/waiting">전체 보기 →</Link></div><WaitingTable rows={[...waiting,...called]} busy={busy} loading={loading} onAct={act} /></section></> : <section className="mg-panel">
         <div className="mg-filters"><input aria-label="번호·이메일·체크인 코드 검색" placeholder={mode === 'reservations' ? '예약번호·이메일 검색' : '대기번호·체크인 코드 검색'} value={search} onChange={e => setSearch(e.target.value)}/>{mode === 'reservations' && <input aria-label="방문 날짜" type="date" value={date} onChange={e => setDate(e.target.value)}/>}<select aria-label="상태 필터" value={status} onChange={e => setStatus(e.target.value)}><option value="ALL">모든 상태</option>{Object.entries(mode === 'reservations' ? reservationStatusLabels : waitingLabels).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></div>
-        {mode === 'reservations' ? reservationTable(current.reservations.filter(r => (!date || r.slotDate === date) && (status === 'ALL' || r.reservationStatus === status) && `${r.reservationId} ${r.username}`.toLowerCase().includes(query))) : waitingTable(current.waitings.filter(r => (status === 'ALL' || r.status === status) && `${r.queueNumber} ${r.checkInCode || ''}`.toLowerCase().includes(query)))}
+        {mode === 'reservations' ? reservationTable(current.reservations.filter(r => (!date || r.slotDate === date) && (status === 'ALL' || r.reservationStatus === status) && `${r.reservationId} ${r.username}`.toLowerCase().includes(query))) : <WaitingTable rows={current.waitings.filter(r => (status === 'ALL' || r.status === status) && `${r.queueNumber} ${r.checkInCode || ''}`.toLowerCase().includes(query))} busy={busy} loading={loading} onAct={act} />}
       </section>}
     </>}
     </>}

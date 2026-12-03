@@ -3,6 +3,7 @@ import ReservationCalendar from '../components/reservation/ReservationCalendar'
 import TimeSlotSelector from '../components/reservation/TimeSlotSelector'
 import { getTimeSlots } from '../api/timeSlotApi'
 import { getSlotUnavailableReason } from '../utils/reservationAvailability'
+import { useAsync } from '../hooks/useAsync.js'
 import './ReservationPage.css'
 import './ReservationEdit.css'
 
@@ -41,9 +42,6 @@ function ReservationEdit({
   )
 
   // 회차 조회
-  const [timeSlots, setTimeSlots] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [loadError, setLoadError] = useState('')
   const [retryKey, setRetryKey] = useState(0)
 
   // 변경 요청
@@ -61,38 +59,21 @@ function ReservationEdit({
     return () => clearInterval(timer)
   }, [])
 
-  // 팝업 회차 조회
-  useEffect(() => {
-    let active = true
+  // 팝업 회차 조회 (실패해도 던지지 않고 메시지를 결과에 담는다)
+  const { data: slotResult, loading } = useAsync(async () => {
+    try {
+      const items = await getTimeSlots({
+        popId: reservation.popId,
+      })
 
-    setLoading(true)
-    setLoadError('')
-
-    async function loadTimeSlots() {
-      try {
-        const items = await getTimeSlots({
-          popId: reservation.popId,
-        })
-
-        if (!active) return
-
-        setTimeSlots(items)
-      } catch (error) {
-        if (!active) return
-
-        setTimeSlots([])
-        setLoadError(getErrorMessage(error))
-      } finally {
-        if (active) setLoading(false)
-      }
+      return { items, message: '' }
+    } catch (error) {
+      return { items: [], message: getErrorMessage(error) }
     }
+  }, `${reservation.popId}:${retryKey}`)
 
-    loadTimeSlots()
-
-    return () => {
-      active = false
-    }
-  }, [reservation.popId, retryKey])
+  const timeSlots = slotResult?.items ?? []
+  const loadError = slotResult?.message ?? ''
 
   // 기존 회차의 확보 인원 반영
   const selectableSlots = timeSlots.map((slot) => {

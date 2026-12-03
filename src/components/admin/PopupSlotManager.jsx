@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import http from '../../api/axiosInstance.js'
 import { errorText, rows } from '../../api/admin/liveUtils.js'
+import { useAsync } from '../../hooks/useAsync.js'
 import './PopupSlotManager.css'
 
 const slotFields = [
@@ -23,8 +24,6 @@ function hasSlotHistory(slot) {
 
 export default function PopupSlotManager({ popId, refresh = 0, onBusyChange }) {
   const [date, setDate] = useState('')
-  const [slots, setSlots] = useState(null)
-  const [listError, setListError] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [editor, setEditor] = useState(null)
@@ -34,19 +33,15 @@ export default function PopupSlotManager({ popId, refresh = 0, onBusyChange }) {
   const popupPath = '/api/admin/popups/' + popId + '/slots'
 
   // 날짜별 회차 목록 조회
-  useEffect(() => {
-    const controller = new AbortController()
-    setSlots(null)
-    setListError('')
-    http.get('/api/popups/' + popId + '/slots', {
-      params: { date: date || undefined }, signal: controller.signal,
-    }).then(({ data }) => {
-      if (!controller.signal.aborted) setSlots(rows(data))
-    }).catch(error => {
-      if (!controller.signal.aborted) setListError(errorText(error))
-    })
-    return () => controller.abort()
-  }, [date, popId, refresh, retry])
+  function loadSlots(signal) {
+    return http.get('/api/popups/' + popId + '/slots', {
+      params: { date: date || undefined }, signal,
+    }).then(({ data }) => rows(data))
+  }
+
+  const { data: loadedSlots, error: loadFailure, loading } = useAsync(loadSlots, [date, popId, refresh, retry].join('|'))
+  const listError = loadFailure ? errorText(loadFailure) : ''
+  const slots = loading || loadFailure ? null : loadedSlots ?? null
 
   // 회차 조회 및 저장 요청
   async function run(action) {

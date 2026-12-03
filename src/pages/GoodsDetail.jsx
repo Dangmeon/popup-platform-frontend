@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { getProduct, getPopup, getPopups, getPopupProducts } from '../api/popupApi.js'
 import { getProductSaleInfo } from '../utils/productSaleState.js'
 import { useApp } from '../context/AppContext.jsx'
 import { addCartItem } from '../api/cartApi'
+import { useAsync } from '../hooks/useAsync.js'
 
 const RESCENE_DETAILS = {
   '리센느 5인 레미니(REMINI) 룸 스프레이 5종 세트': {
@@ -171,10 +172,7 @@ export default function GoodsDetail() {
   const navigate = useNavigate()
   const app = useApp()
 
-  const [goods, setGoods] = useState(null)
   const [allGoods, setAllGoods] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
   const [qty, setQty] = useState(1)
   const [adding, setAdding] = useState(false)
   const [activeTab, setActiveTab] = useState('detail')
@@ -183,58 +181,47 @@ export default function GoodsDetail() {
   const [openFaqIdx, setOpenFaqIdx] = useState(0)
   const lockRef = useRef(false)
 
-  useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
-  }, [prdId])
-
-  useEffect(() => {
-    let alive = true
+  // 다른 상품으로 이동하면 수량·탭·이미지 상태를 초기화 (렌더 중 조정)
+  const [prevPrdId, setPrevPrdId] = useState(prdId)
+  if (prevPrdId !== prdId) {
+    setPrevPrdId(prdId)
     setQty(1)
     setActiveTab('detail')
     setImageMode('full')
     setZoomHover(false)
-    setGoods(null)
-    setLoading(true)
-    setError('')
+  }
 
-    async function load() {
+  // 상품 상세 조회
+  async function loadProduct() {
+    const id = Number(prdId)
+    if (!Number.isSafeInteger(id) || id < 1) throw new Error('상품 번호를 확인해 주세요.')
+    const product = await getProduct(id)
+    if (Number(product.id) !== id) throw new Error('상품 정보를 확인하지 못했습니다.')
+    let popup = null
+    if (product.popupId) {
       try {
-        const id = Number(prdId)
-        if (!Number.isSafeInteger(id) || id < 1) throw new Error('상품 번호를 확인해 주세요.')
-        const product = await getProduct(id)
-        if (Number(product.id) !== id) throw new Error('상품 정보를 확인하지 못했습니다.')
-        let popup = null
-        if (product.popupId) {
-          try {
-            popup = await getPopup(product.popupId)
-          } catch {
-            /* 상품 정보는 표시하고 팝업명은 대체 문구로 표시합니다. */
-          }
-        }
-        if (alive) {
-          setGoods({
-            ...product,
-            popupId: product.popupId ? String(product.popupId) : undefined,
-            popupName: product.popupName || popup?.title || '',
-          })
-        }
-      } catch (e) {
-        if (alive) {
-          setError(
-            e?.response?.status === 404
-              ? '상품을 찾을 수 없어요.'
-              : '상품 상세 정보를 불러오지 못했어요.'
-          )
-        }
-      } finally {
-        if (alive) setLoading(false)
+        popup = await getPopup(product.popupId)
+      } catch {
+        /* 상품 정보는 표시하고 팝업명은 대체 문구로 표시합니다. */
       }
     }
-
-    load()
-    return () => {
-      alive = false
+    return {
+      ...product,
+      popupId: product.popupId ? String(product.popupId) : undefined,
+      popupName: product.popupName || popup?.title || '',
     }
+  }
+
+  const { data: loadedGoods, error: loadError, loading } = useAsync(loadProduct, prdId)
+  const goods = loadError ? null : loadedGoods ?? null
+  const error = loadError
+    ? loadError?.response?.status === 404
+      ? '상품을 찾을 수 없어요.'
+      : '상품 상세 정보를 불러오지 못했어요.'
+    : ''
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' })
   }, [prdId])
 
   useEffect(() => {

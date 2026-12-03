@@ -4,10 +4,6 @@ import {
   useEffect,
   useState,
 } from 'react'
-import {
-  popups as initialPopups,
-  products as initialProducts,
-} from '../data/sampleData.js'
 import { loginRequest, getMyInfo } from '../api/authApi'
 import {
   getAccessToken,
@@ -18,6 +14,7 @@ import {
 
 const AppContext = createContext(null)
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useApp = () => useContext(AppContext)
 
 // 임시 데이터 조회
@@ -37,10 +34,6 @@ function readSavedUser() {
 }
 
 export function AppProvider({ children }) {
-  // 상품 및 팝업
-  const [popupsData] = useState(initialPopups)
-  const [productsData] = useState(initialProducts)
-
   // 사용자 표시 정보
   const [currentUser, setCurrentUser] = useState(readSavedUser)
 
@@ -197,7 +190,8 @@ export function AppProvider({ children }) {
       ) {
         clearAccessToken()
         throw new Error(
-          '회원 인증을 확인하지 못했습니다. 다시 로그인해 주세요.'
+          '회원 인증을 확인하지 못했습니다. 다시 로그인해 주세요.',
+          { cause: error }
         )
       }
 
@@ -428,8 +422,6 @@ export function AppProvider({ children }) {
   }
 
   const value = {
-    popups: popupsData,
-    products: productsData,
     currentUser,
     isAuthenticated,
     login,

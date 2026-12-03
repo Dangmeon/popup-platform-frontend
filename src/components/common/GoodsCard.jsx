@@ -1,4 +1,3 @@
-import React from 'react'
 import ShopGoodsCard from './ShopGoodsCard.jsx'
 
 function resolveGoodsDetailId(item) {

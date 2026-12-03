@@ -89,6 +89,7 @@ function ReservationComplete({
     retryKey,
   ].join(':')
 
+  // 저장된 결과가 지금 조건의 것이 아니면 '불러오는 중'으로 계산
   const currentQr =
     qrState.scope === qrScope
       ? qrState
@@ -104,13 +105,6 @@ function ReservationComplete({
 
     let active = true
     let objectUrl = ''
-
-    setQrState({
-      scope: qrScope,
-      loading: true,
-      url: '',
-      error: '',
-    })
 
     async function loadQr() {
       try {

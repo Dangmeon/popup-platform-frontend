@@ -1,6 +1,6 @@
-import React from 'react'
 import ErrorPage from '../../pages/ErrorPage.jsx'
 import '../../styles/ErrorPage.css'
+import React from 'react'
 
 
 export default class ErrorBoundary extends React.Component {

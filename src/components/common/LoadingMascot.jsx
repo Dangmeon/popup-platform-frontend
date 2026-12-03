@@ -1,4 +1,4 @@
-import React from 'react'
+
 import '../../styles/LoadingMascot.css'
 export default function LoadingMascot({ text = '불러오는 중...' }){
   return (

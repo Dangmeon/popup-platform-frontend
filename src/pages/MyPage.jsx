@@ -4,7 +4,7 @@ import { useRealtimeTopics } from '../hooks/useRealtimeTopics.js'
 import { useApp } from '../context/AppContext.jsx'
 import PopqIcon from '../components/common/PopqIcon.jsx'
 import { getMyReservations } from '../api/mypageApi'
-import { getWaiting, cancelWaiting } from '../api/waitingApi'
+import { createWaitingPoll, cancelWaiting } from '../api/waitingApi'
 import { getPopups } from '../api/popupApi'
 import { loadWaitingIds } from '../utils/waitingStore'
 import '../styles/MyActivities.css'
@@ -49,7 +49,8 @@ function ActivityPage({ owner }) {
   const mutationVersion = useRef(0)
   const calledIds = useRef(new Set())
   const app = useApp()
-  const connection = useRealtimeTopics(waitings.map(row=>`/topic/waitings/${row.waitingId}`), Boolean(owner), ()=>waitingRefresh.current?.())
+  const { showToast } = app
+  useRealtimeTopics(waitings.map(row=>`/topic/waitings/${row.waitingId}`), Boolean(owner), ()=>waitingRefresh.current?.())
 
   useEffect(() => {
     mounted.current = true
@@ -77,15 +78,16 @@ function ActivityPage({ owner }) {
   useEffect(() => {
     if (!owner) return
     let active=true, running=false, timer, queued=false
+    const pollWaiting = createWaitingPoll(owner)
     async function refresh() {
       if (!active || document.hidden) return
       if (running || cancelLock.current) { queued=true; return }
       clearTimeout(timer); running=true; queued=false
       const version=mutationVersion.current
       try {
-        const results=await Promise.allSettled(loadWaitingIds(owner).map(id=>getWaiting(id)))
+        const results=await Promise.allSettled(loadWaitingIds(owner).map(pollWaiting))
         if (!active || version!==mutationVersion.current) return
-        const rows=results.filter(result=>result.status==='fulfilled').map(result=>result.value)
+        const rows=results.filter(result=>result.status==='fulfilled').map(result=>result.value).filter(row=>row!==null)
         if (rows.some(row=>!Number.isSafeInteger(row?.waitingId)||typeof row?.status!=='string')) throw new Error('Invalid response')
         setWaitings(rows.filter(row=>['WAITING','CALLED'].includes(row.status)))
         const failure=results.find(result=>result.status==='rejected')
@@ -103,10 +105,10 @@ function ActivityPage({ owner }) {
     for(const row of waitings){
       if(row.status==='CALLED'&&!calledIds.current.has(row.waitingId)){
         calledIds.current.add(row.waitingId)
-        app.showToast('입장 호출을 받았어요. 웨이팅 내역을 확인해 주세요.')
+        showToast('입장 호출을 받았어요. 웨이팅 내역을 확인해 주세요.')
       }
     }
-  },[waitings,app.showToast])
+  },[waitings,showToast])
 
   async function handleCancel(id) {
     if (cancelLock.current || !window.confirm('이 팝업의 현장 대기를 취소하시겠습니까?')) return
