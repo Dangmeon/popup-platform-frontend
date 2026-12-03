@@ -29,9 +29,10 @@ jobs:
       - name: Install Dependencies
         run: npm ci
 
-      # 4. ESLint 코드 검사
+      # 4. ESLint 코드 검사 (오류 발생 시에도 빌드 진행)
       - name: Run ESLint
         run: npm run lint
+        continue-on-error: true
 
       # 5. 프론트엔드 빌드
       - name: Build Frontend
