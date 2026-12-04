@@ -6,6 +6,7 @@ import {
   getWaiting,
 } from '../../api/admin/waitingApi'
 import './AdminWaitings.css'
+import { useRealtimeTopics } from '../../hooks/useRealtimeTopics.js'
 
 // 나중에 확인할 부분: 백엔드 현장 대기 상태값과 일치시키기
 const waitingStatuses = {
@@ -63,6 +64,21 @@ function AdminWaitings() {
   const [popupRetryKey, setPopupRetryKey] = useState(0)
   const [listRetryKey, setListRetryKey] = useState(0)
   const [detailRetryKey, setDetailRetryKey] = useState(0)
+
+  // 선택한 팝업의 웨이팅 실시간 구독
+  useRealtimeTopics(
+      popId ? [`/topic/popups/${popId}/waitings`] : [],
+      Boolean(popId),
+      () => {
+        // 웨이팅 목록 갱신
+        setListRetryKey(previous => previous + 1)
+
+        // 상세 정보가 열려 있다면 함께 갱신
+        if (selectedId !== null) {
+          setDetailRetryKey(previous => previous + 1)
+        }
+      }
+  )
 
   // 팝업 목록 조회
   useEffect(() => {

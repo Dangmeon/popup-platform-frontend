@@ -11,6 +11,7 @@ import ReservationCalendar from '../components/reservation/ReservationCalendar'
 import TimeSlotSelector from '../components/reservation/TimeSlotSelector'
 import PopqLogo from '../components/reservation/PopqLogo'
 import './ReservationPage.css'
+import { useRealtimeTopics } from '../hooks/useRealtimeTopics.js'
 
 const REFRESH_INTERVAL = 5000
 
@@ -284,6 +285,16 @@ function ReservationPage({ onCreateHold }) {
     slotState?.scope === scope ? slotState : null
 
   const timeSlots = currentSlotState?.items ?? []
+
+  // 회차 잔여석 실시간 구독
+  useRealtimeTopics(
+      timeSlots.map(
+          slot => `/topic/timeSlot/${slot.timeSlotId}`
+      ),
+      app.isAuthenticated && validPopupId,
+      () => setRetryKey(previous => previous + 1)
+  )
+
   const loading =
     !currentSlotState || currentSlotState.loading
   const refreshing = currentSlotState?.refreshing ?? false
@@ -559,13 +570,13 @@ function ReservationPage({ onCreateHold }) {
             </div>
 
             <p>
-              화면을 보고 있는 동안 회차 현황이 약 5초 간격으로
-              자동 갱신됩니다.
+              회차 잔여석이 실시간으로 갱신됩니다.
+              연결이 불안정한 경우에도 약 5초 간격으로 최신 회차 정보를 확인합니다.
             </p>
 
             <p className="card-sub">
               {loading
-                ? '회차를 불러오는 중입니다.'
+                  ? '회차를 불러오는 중입니다.'
                 : refreshing
                   ? '최신 잔여석을 확인하고 있습니다.'
                   : `마지막 확인: ${formatCheckedTime(
