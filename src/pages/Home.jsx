@@ -5,6 +5,7 @@ import PopupLoop from '../components/common/PopupLoop.jsx'
 import { getPopupStage } from '../utils/popupLifecycle.js'
 import PopupFavoriteButton from '../components/common/PopupFavoriteButton.jsx'
 import HomeBanner from './HomeBanner.jsx'
+import { toVerticalBannerImage } from '../utils/categoryBanners.js'
 import HomeEvents from './HomeEvents.jsx'
 import OpeningDayBadge from '../components/common/OpeningDayBadge.jsx'
 import { usePopups } from '../hooks/usePopups'
@@ -115,7 +116,13 @@ function PopupCard({ popup, today, rank, showStatus = true }) {
       <Link to={popup.isDemo ? `/nearby?area=${encodeURIComponent(popup.area)}` : `/popups/${popup.id}`} className="hm-card">
         <div className="hm-card-img">
           {popup.image ? (
-            <img src={popup.image} alt={popup.title} loading="lazy" />
+            <img src={toVerticalBannerImage(popup.image)}
+            onError={(event) => {
+              // 세로 배너 파일이 없으면 원래 포스터로 한 번만 교체
+              if (event.currentTarget.getAttribute('src') !== popup.image) {
+                event.currentTarget.src = popup.image
+              }
+            }} alt={popup.title} loading="lazy" />
           ) : (
             <div className="hm-card-noimg">POPQ</div>
           )}
