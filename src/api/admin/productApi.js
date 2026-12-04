@@ -38,7 +38,13 @@ export async function uploadProductImage(file) {
   if(typeof data?.url!=='string'||!data.url)throw new Error('이미지 업로드 결과를 확인하지 못했습니다.')
   return data.url
 }
-
+// 배너 업로드: 포스터 경로 기준으로 banner-{포스터이름}-{h|v}.webp 로 저장
+export async function uploadBannerImage(file,posterUrl,type) {
+  const body=new FormData();body.append('file',file);body.append('posterUrl',posterUrl);body.append('type',type)
+  const data=(await http.post('/api/admin/images/banner',body)).data
+  if(typeof data?.url!=='string'||!data.url)throw new Error('배너 업로드 결과를 확인하지 못했습니다.')
+  return data.url
+}
 export async function updateProduct(prdId, data) {
   // 수정할 때는 재고(stock)를 서버로 보내지 않습니다.
   const payload = productPayload(data)

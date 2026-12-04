@@ -4,7 +4,7 @@ import AdminDetailModal from '../../components/admin/AdminDetailModal.jsx'
 import {useEffect,useRef,useState} from 'react'
 import {getPopups,getPopup} from '../../api/admin/popupApi.js'
 import {assignManager,changePopupOperation,deletePopup,getManagers,popupPayload,savePopup} from '../../api/admin/popupActions.js'
-import {uploadProductImage} from '../../api/admin/productApi.js'
+import {uploadBannerImage,uploadProductImage} from '../../api/admin/productApi.js'
 import {errorText} from '../../api/admin/liveUtils.js'
 import {useAsync} from '../../hooks/useAsync.js'
 import './AdminPopups.css'
@@ -26,7 +26,7 @@ export default function AdminPopups() {
   const [selected,setSelected]=useState(null),[detailLoading,setDetailLoading]=useState(false)
   const [managerRetry,setManagerRetry]=useState(0)
   const [dialog,setDialog]=useState(null),[form,setForm]=useState(blank),[managerEmail,setManagerEmail]=useState(''),[confirmation,setConfirmation]=useState('')
-  const [image,setImage]=useState(null),[busy,setBusy]=useState(false),[actionError,setActionError]=useState(''),[notice,setNotice]=useState('')
+  const [image,setImage]=useState(null),[bannerH,setBannerH]=useState(null),[bannerV,setBannerV]=useState(null),[busy,setBusy]=useState(false),[actionError,setActionError]=useState(''),[notice,setNotice]=useState('')
   const mounted=useRef(false),lock=useRef(false),version=useRef(0),uploaded=useRef(null)
   useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;version.current+=1}},[])
   // 팝업 목록 조회 (검색어·상태·retry가 바뀌면 다시 조회)
@@ -53,7 +53,7 @@ export default function AdminPopups() {
   }
   function open(type) {
     if(lock.current)return
-    version.current+=1;setDetailLoading(false);setActionError('');setNotice('');setConfirmation('');setImage(null);uploaded.current=null
+    version.current+=1;setDetailLoading(false);setActionError('');setNotice('');setConfirmation('');setImage(null);setBannerH(null);setBannerV(null);uploaded.current=null
     if(type==='create')setForm(blank())
     if(type==='edit')setForm(inputForm(selected))
     if(type==='manager')setManagerEmail(managers?.find(row=>row.id===selected.managerId)?.email || '')
@@ -73,9 +73,16 @@ export default function AdminPopups() {
   function submitPopup(event) {
     event.preventDefault()
     try{popupPayload(form)}catch(err){setActionError(err.message);return}
+    // 포스터를 새로 올리면 파일명이 바뀌므로 배너도 함께 올려야 함
+    if(image&&(!bannerH||!bannerV)){setActionError('대표 이미지를 새로 올릴 때는 가로·세로 배너(webp)도 함께 올려 주세요.');return}
     mutate(async()=>{
       let storeImg=form.storeImg
       if(image){if(!uploaded.current)uploaded.current=await uploadProductImage(image);storeImg=uploaded.current}
+      if(bannerH||bannerV){
+        if(!storeImg?.startsWith('/uploads/'))throw new Error('배너는 업로드된 대표 이미지가 있어야 등록할 수 있습니다.')
+        if(bannerH)await uploadBannerImage(bannerH,storeImg,'h')
+        if(bannerV)await uploadBannerImage(bannerV,storeImg,'v')
+      }
       return savePopup(dialog.popup?.popId,{...form,storeImg})
     },dialog.type==='create'?'팝업이 등록되었습니다.':'팝업 정보가 수정되었습니다.')
   }
@@ -103,7 +110,7 @@ export default function AdminPopups() {
       {managerError&&<p className="pa-error" role="alert">매니저 목록을 확인하지 못했습니다. <button className="popup-admin-button" onClick={()=>setManagerRetry(v=>v+1)}>다시 조회</button></p>}</section>}</AdminDetailModal>}
     {dialog&&<Modal title={dialog.type==='create'?'팝업 등록':dialog.type==='edit'?'팝업 정보 수정':dialog.type==='manager'?'담당 매니저 변경':operationLabels[dialog.type]||'팝업 삭제'} busy={busy} onClose={close}>
       {actionError&&<p className="pa-error" role="alert">{actionError}</p>}
-      {['create','edit'].includes(dialog.type)&&<form onSubmit={submitPopup}><fieldset disabled={busy}><div className="pa-form-grid">{fields.map(([name,label,type,required])=><label key={name}>{label}<input name={name} type={type} required={required} min={type==='number'?1:name==='endDate'?form.startDate:undefined} step={type==='number'?1:undefined} value={form[name]} onChange={change}/></label>)}<label>카테고리<select name="category" value={form.category} onChange={change} required><option value="">선택하세요</option>{Object.entries(popupCategoryLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><label>대표 이미지 업로드<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{setImage(e.target.files?.[0]||null);uploaded.current=null}}/></label></div>{!image&&<label>기존 이미지 경로<input name="storeImg" value={form.storeImg} onChange={change} placeholder="등록된 이미지 경로"/></label>}<label>팝업 소개<textarea name="description" rows={5} value={form.description} onChange={change}/></label><div className="pa-actions"><button className="popup-admin-button primary" type="submit">{busy?'저장 중…':dialog.type==='create'?'팝업 등록':'수정 저장'}</button><button className="popup-admin-button" type="button" onClick={close}>취소</button></div></fieldset></form>}
+      {['create','edit'].includes(dialog.type)&&<form onSubmit={submitPopup}><fieldset disabled={busy}><div className="pa-form-grid">{fields.map(([name,label,type,required])=><label key={name}>{label}<input name={name} type={type} required={required} min={type==='number'?1:name==='endDate'?form.startDate:undefined} step={type==='number'?1:undefined} value={form[name]} onChange={change}/></label>)}<label>카테고리<select name="category" value={form.category} onChange={change} required><option value="">선택하세요</option>{Object.entries(popupCategoryLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><label>대표 이미지 업로드<input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>{setImage(e.target.files?.[0]||null);uploaded.current=null}}/></label><label>가로 배너 업로드 (webp)<input type="file" accept="image/webp" onChange={e=>setBannerH(e.target.files?.[0]||null)}/></label><label>세로 배너 업로드 (webp)<input type="file" accept="image/webp" onChange={e=>setBannerV(e.target.files?.[0]||null)}/></label></div>{!image&&<label>기존 이미지 경로<input name="storeImg" value={form.storeImg} onChange={change} placeholder="등록된 이미지 경로"/></label>}<label>팝업 소개<textarea name="description" rows={5} value={form.description} onChange={change}/></label><div className="pa-actions"><button className="popup-admin-button primary" type="submit">{busy?'저장 중…':dialog.type==='create'?'팝업 등록':'수정 저장'}</button><button className="popup-admin-button" type="button" onClick={close}>취소</button></div></fieldset></form>}
       {dialog.type==='manager'&&<form onSubmit={event=>{event.preventDefault();mutate(()=>assignManager(current.popId,managerEmail),'담당 매니저가 변경되었습니다.')}}><p><strong>{current.title}</strong></p><p className="pa-hint">현재 담당: {managerLabel(current)}</p><fieldset disabled={busy}><label>변경할 담당 매니저<select required={false} value={managerEmail} onChange={e=>setManagerEmail(e.target.value)}><option value="">담당 배정 해제</option>{managers?.map(manager=><option key={manager.id} value={manager.email}>{manager.name} · {manager.email}</option>)}</select></label><p className="pa-confirm">{nextManager?`${nextManager.name}님에게 이 팝업의 담당을 변경합니다.`:'이 팝업의 담당 매니저 배정을 해제합니다.'}</p><div className="pa-actions"><button type="submit" className="popup-admin-button primary">{busy?'변경 중…':'변경 확인'}</button><button type="button" className="popup-admin-button" onClick={close}>취소</button></div></fieldset></form>}
       {operationLabels[dialog.type]&&<form onSubmit={event=>{
         event.preventDefault()
