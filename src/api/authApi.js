@@ -47,11 +47,6 @@ export async function signupRequest({
   return response.data
 }
 
-// 로그아웃
-export async function logoutRequest() {
-  await axiosInstance.post('/api/auth/logout')
-}
-
 // 내 정보 조회
 export async function getMyInfo() {
   const response = await axiosInstance.get('/api/members/me')

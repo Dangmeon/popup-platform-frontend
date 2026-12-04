@@ -25,10 +25,6 @@ function validatePeopleCount(peopleCount) {
   }
 }
 
-// 나중에 바꿀 부분: 내 예약 목록 API 확정 후 연결
-export const getReservations = () =>
-  axiosInstance.get('/api/reservations')
-
 // 예약 생성
 export async function createHoldReservation({
   timeSlotId,

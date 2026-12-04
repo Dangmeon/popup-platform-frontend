@@ -108,11 +108,11 @@ function SectionHeading({ eyebrow, title, to = '/popups', more = '전체 보기'
 
 // 팝업 카드와 가운데 원형 D-DAY
 function PopupCard({ popup, today, rank, showStatus = true }) {
-  const canFavorite = popup.image && !popup.isDemo && popup.opStatus !== 'PAUSED'
+  const canFavorite = popup.image && popup.opStatus !== 'PAUSED'
     && ['ONGOING', 'UPCOMING'].includes(getPopupStage(popup))
   return (
     <div className="pq-favorite-card">
-      <Link to={popup.isDemo ? `/nearby?area=${encodeURIComponent(popup.area)}` : `/popups/${popup.id}`} className="hm-card">
+      <Link to={`/popups/${popup.id}`} className="hm-card">
         <div className="hm-card-img">
           {popup.image ? (
             <img src={popup.image} alt={popup.title} loading="lazy" />
@@ -128,7 +128,7 @@ function PopupCard({ popup, today, rank, showStatus = true }) {
         </div>
 
         <div className="hm-card-body">
-          <span className="hm-card-cat">{popup.isDemo ? '예시 팝업' : (popup.category || '팝업스토어')}</span>
+          <span className="hm-card-cat">{popup.category || '팝업스토어'}</span>
           <h3 className="hm-card-title">{popup.title}</h3>
           <p className="hm-card-sub">{popup.location || '장소 안내 예정'}</p>
           {getDate(popup.startDate) !== null && getDate(popup.endDate) !== null && (

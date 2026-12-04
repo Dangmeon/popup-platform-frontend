@@ -1,15 +1,9 @@
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import axiosInstance from '../api/axiosInstance.js'
 import { createOrder, getApiError, getRecentDelivery } from '../api/orderApi.js'
 import { requestTossPayment } from '../api/tossPayments.js'
 import '../styles/Checkout.css'
 import { useState, useRef, useEffect, useMemo } from 'react'
-
-// 장바구니에서 넘어온 상품이 없을 때 보여줄 임시 상품
-const SAMPLE_ITEMS = [
-  { id: 's1', name: 'KINETIC 러닝화', option: '270', price: 129000, qty: 1, image: '/kinetic/kinetic-shoe.png', isSoldOut: false },
-  { id: 's2', name: 'KINETIC 볼캡', option: '차콜', price: 39000, qty: 1, image: '/kinetic/kinetic-cap.png', isSoldOut: true },
-]
 
 const MEMOS = [
   '배송 메모를 선택해 주세요',
@@ -105,10 +99,10 @@ export default function Checkout() {
   const location = useLocation()
 
   const passed = location.state?.items
-  const isSample = !Array.isArray(passed) || passed.length === 0
+  const hasItems = Array.isArray(passed) && passed.length > 0
 
   const [orderItems] = useState(() => {
-    const rawList = isSample ? SAMPLE_ITEMS : passed
+    const rawList = Array.isArray(passed) ? passed : []
     return rawList.map((it, i) => {
       const soldOut = it.purchasable === false || it.isSoldOut === true || it.soldOut === true
       return {
@@ -129,9 +123,9 @@ export default function Checkout() {
   })
   const [paymentMethod, setPaymentMethod] = useState('toss')
   const [coupons, setCoupons] = useState([])
-  const [loadingCoupons, setLoadingCoupons] = useState(false)
+  // 처음부터 불러오는 중으로 시작한다 (effect 안에서 true로 바꾸지 않기 위해)
+  const [loadingCoupons, setLoadingCoupons] = useState(true)
   const [selectedCouponKey, setSelectedCouponKey] = useState('')
-  const [usePoint, setUsePoint] = useState('')
   const [errors, setErrors] = useState({})
   const [notice, setNotice] = useState('')
   const [paying, setPaying] = useState(false)
@@ -139,35 +133,16 @@ export default function Checkout() {
 
   const orderRef = useRef(null)
 
-  // 내 사용 가능 쿠폰 목록 조회
+  // 내 사용 가능 쿠폰 목록 조회 (GET /api/coupons/my 한 번만)
   useEffect(() => {
     let alive = true
-    async function fetchMyCoupons() {
-      setLoadingCoupons(true)
-      const candidates = [
-        '/api/coupons/my',
-        '/api/coupons/me',
-        '/api/user-coupons/my',
-        '/api/user-coupons',
-      ]
-      for (const url of candidates) {
-        try {
-          const res = await axiosInstance.get(url)
-          const parsed = normalizeUserCoupons(res.data)
-          if (alive) {
-            setCoupons(parsed)
-          }
-          break
-        } catch {
-          // 다른 경로 시도
-        }
-      }
-      if (alive) setLoadingCoupons(false)
-    }
-    fetchMyCoupons()
-    return () => {
-      alive = false
-    }
+    axiosInstance.get('/api/coupons/my')
+      .then(res => { if (alive) setCoupons(normalizeUserCoupons(res.data)) })
+      .catch(() => {
+        if (alive) setNotice('쿠폰 목록을 불러오지 못했어요. 쿠폰 없이 결제할 수 있어요.')
+      })
+      .finally(() => { if (alive) setLoadingCoupons(false) })
+    return () => { alive = false }
   }, [])
 
   const activeItems = useMemo(() => orderItems.filter(it => !it.exclude), [orderItems])
@@ -186,13 +161,19 @@ export default function Checkout() {
     return Math.min(activeProductTotal, selectedCoupon.discountAmount)
   }, [selectedCoupon, activeProductTotal])
 
-  const pointUsed = useMemo(() => {
-    const raw = Number(usePoint) || 0
-    return Math.min(raw, Math.max(0, activeProductTotal - couponDiscount))
-  }, [usePoint, activeProductTotal, couponDiscount])
-
-  const finalTotal = Math.max(0, activeProductTotal - couponDiscount - pointUsed)
+  // 화면에 보여주는 금액일 뿐이고, 실제 결제 금액은 서버가 만든 주문 금액(totalPrice)을 쓴다
+  const finalTotal = Math.max(0, activeProductTotal - couponDiscount)
   const count = activeItems.reduce((sum, it) => sum + it.qty, 0)
+
+  const navigate = useNavigate()
+
+  // 넘겨받은 상품이 없으면 장바구니로 보낸다 (주소창 직접 입력, 새로고침 등)
+  useEffect(() => {
+    if (!hasItems) navigate('/cart', { replace: true })
+  }, [hasItems, navigate])
+
+  // 모든 훅 선언 뒤에 둔다
+  if (!hasItems) return null
 
   function setField(key, value) {
     setForm(f => ({ ...f, [key]: value }))
@@ -265,10 +246,6 @@ export default function Checkout() {
     if (paying) return
     setNotice('')
     if (!validate()) return
-    if (isSample) {
-      setNotice('장바구니에서 담은 상품이 없어요. 임시 상품은 결제할 수 없어요.')
-      return
-    }
     if (activeItems.length === 0) {
       setNotice('결제할 수 있는 유효한 상품이 없습니다. 상품을 확인해 주세요.')
       return
@@ -311,7 +288,8 @@ export default function Checkout() {
       await requestTossPayment({
         orderId: tossOrderId,
         orderName: activeItems.length > 1 ? `${first} 외 ${activeItems.length - 1}건` : first,
-        amount: Number(finalTotal),
+        // 화면 계산값이 아니라 서버가 만든 주문 금액을 토스에 보낸다
+        amount: Number(totalPrice),
         customerName: form.name.trim(),
         customerPhone: form.phone,
       })
@@ -423,9 +401,6 @@ export default function Checkout() {
                 <h2>주문 상품</h2>
                 <span className="co-req">총 {orderItems.length}개 상품 중 결제 대상 {activeItems.length}개</span>
               </div>
-              {isSample && (
-                <p className="co-sample">장바구니에서 담은 상품이 없어요. 임시 상품을 보여 주고 있어요.</p>
-              )}
               <ul className="co-items">
                 {orderItems.map(it => (
                   <li
@@ -463,10 +438,10 @@ export default function Checkout() {
               </ul>
             </section>
 
-            {/* 쿠폰 / 포인트 영역 */}
+            {/* 쿠폰 영역 */}
             <section className="co-card">
               <div className="co-card-head">
-                <h2>쿠폰 / 포인트</h2>
+                <h2>쿠폰</h2>
               </div>
               <div className="co-row">
                 <label>쿠폰 사용</label>
@@ -494,41 +469,6 @@ export default function Checkout() {
                       선택된 쿠폰 할인: -{won(couponDiscount)}
                     </span>
                   )}
-                </div>
-              </div>
-              <div className="co-row">
-                <label>포인트 사용</label>
-                <div className="co-field">
-                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                    <input
-                      value={usePoint}
-                      onChange={e => setUsePoint(e.target.value.replace(/\D/g, ''))}
-                      placeholder="0"
-                      style={{ flex: 1 }}
-                    />
-                    <span style={{ fontSize: '13px', color: '#6b7684' }}>P</span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px' }}>
-                    <span style={{ fontSize: '11px', color: '#8b95a1' }}>보유 포인트 2,500P</span>
-                    <button
-                      type="button"
-                      className="co-sub-btn"
-                      onClick={() => setUsePoint('2500')}
-                      style={{
-                        whiteSpace: 'nowrap',
-                        padding: '6px 12px',
-                        fontSize: '12px',
-                        fontWeight: 700,
-                        borderRadius: '8px',
-                        backgroundColor: '#eef2ea',
-                        color: '#293323',
-                        border: '1px solid #68754B',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      전액 사용
-                    </button>
-                  </div>
                 </div>
               </div>
             </section>
@@ -627,7 +567,7 @@ export default function Checkout() {
             </div>
             <div className="co-sum-row">
               <span>할인 금액</span>
-              <span style={{ color: '#e11d48' }}>-{won(couponDiscount + pointUsed)}</span>
+              <span style={{ color: '#e11d48' }}>-{won(couponDiscount)}</span>
             </div>
             <div className="co-sum-total">
               <span>총 결제 금액</span>
