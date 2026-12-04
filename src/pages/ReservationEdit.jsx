@@ -6,6 +6,7 @@ import { getSlotUnavailableReason } from '../utils/reservationAvailability'
 import { useAsync } from '../hooks/useAsync.js'
 import './ReservationPage.css'
 import './ReservationEdit.css'
+import { useRealtimeTopics } from '../hooks/useRealtimeTopics.js'
 
 // 요청 오류 안내
 function getErrorMessage(error) {
@@ -74,6 +75,15 @@ function ReservationEdit({
 
   const timeSlots = slotResult?.items ?? []
   const loadError = slotResult?.message ?? ''
+
+  // 예약 변경 화면 회차 잔여석 실시간 구독
+  useRealtimeTopics(
+      timeSlots.map(
+          slot => `/topic/timeSlot/${slot.timeSlotId}`
+      ),
+      Boolean(reservation.popId) && isConfirmed,
+      () => setRetryKey(previous => previous + 1)
+  )
 
   // 기존 회차의 확보 인원 반영
   const selectableSlots = timeSlots.map((slot) => {
