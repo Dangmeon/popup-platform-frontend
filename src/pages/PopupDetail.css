@@ -80,6 +80,10 @@
   margin: 0 auto; max-width: 560px;
   color: var(--text-sub); line-height: 1.8; font-size: 15px; word-break: keep-all;
 }
+.bpd-poster {
+  display: block; width: 100%; max-width: 420px; height: auto;
+  margin: 28px auto 0; border-radius: 20px;
+}
 .bpd-notice {
   margin-top: 32px; padding: 24px 28px; border-radius: 20px;
   background: var(--bg-soft); text-align: left;
