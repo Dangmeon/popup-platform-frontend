@@ -7,14 +7,10 @@ const won = (n) => `₩${Math.round(Number(n) || 0).toLocaleString()}`
 
 const STATUS_LABELS = {
   PENDING: '결제 대기',
-  EXPIRED: '결제 시간 만료',
   PAID: '결제 완료',
-  PREPARE: '배송 준비',
-  PREPARING: '배송 준비',
-  SHIPPED: '배송 중',
-  DELIVERED: '배송 완료',
-  CANCELED: '주문 취소',
   CANCELLED: '주문 취소',
+  EXPIRED: '결제 시간 만료',
+  FAILED: '결제 실패',
 }
 
 async function requestApi(url, options = {}) {
@@ -79,6 +75,7 @@ function normalizeOrder(raw = {}) {
     date: source.orderedAt ?? source.createdAt ?? source.date ?? '',
     status: rawStatus,
     statusLabel: source.statusLabel ?? STATUS_LABELS[rawStatus] ?? rawStatus,
+    expiresAt: source.expiresAt ?? null,
     totalAmount,
     items: normalizedItems,
     item: {
@@ -182,14 +179,14 @@ export default function MyOrders() {
       setOrders((prev) =>
         prev.map((order) =>
           order.id === orderId
-            ? { ...order, status: 'CANCELED', statusLabel: STATUS_LABELS.CANCELED }
+            ? { ...order, status: 'CANCELLED', statusLabel: STATUS_LABELS.CANCELLED }
             : order
         )
       )
 
       setSelectedOrder((prev) =>
         prev && prev.id === orderId
-          ? { ...prev, status: 'CANCELED', statusLabel: STATUS_LABELS.CANCELED }
+          ? { ...prev, status: 'CANCELLED', statusLabel: STATUS_LABELS.CANCELLED }
           : prev
       )
 
@@ -201,8 +198,7 @@ export default function MyOrders() {
     }
   }
 
-  const canCancel = (status) =>
-    ['PENDING', 'PAID', 'PREPARE', 'PREPARING'].includes(status)
+  const canCancel = (status) => ['PENDING', 'PAID'].includes(status)
 
   return (
     <div className="my-orders-container">
@@ -230,6 +226,13 @@ export default function MyOrders() {
                   {order.statusLabel}
                 </span>
               </div>
+
+              {/* 결제 대기 주문은 마감 시각을 보여 준다 */}
+              {order.status === 'PENDING' && order.expiresAt && (
+                <small className="order-expire">
+                  {String(order.expiresAt).slice(11, 16)}까지 결제하지 않으면 자동 취소돼요
+                </small>
+              )}
 
               <div className="order-card-body">
                 <div className="item-info-area">

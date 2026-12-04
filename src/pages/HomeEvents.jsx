@@ -7,7 +7,7 @@ import './HomeEvents.css'
 const events = [
   { type: 'brand', label: 'MEET POPQ', title: '취향이 모이는 곳, POPQ', description: '가고 싶은 팝업을 발견하고, 나만의 하루를 계획해 보세요.', action: '팝업 둘러보기', to: '/popups' },
   { type: 'birthday', label: 'HAPPY BIRTHDAY', title: '생일의 설렘에, 굿즈를 더해요', description: '생일자 굿즈 10% 할인쿠폰 · 혜택 미리보기', action: '혜택 안내 보기' },
-  { type: 'sponsor', label: 'AD · 광고 시안', title: '다음 러닝의 시작, KINETIC', description: '러닝의 순간을 채우는 스포츠 굿즈와 팝업 공간.', action: '팝업 자세히 보기', to: '/popups/kinetic' },
+  { type: 'sponsor', label: 'AD · 광고 시안', title: '다음 러닝의 시작, KINETIC', description: '러닝의 순간을 채우는 스포츠 굿즈와 팝업 공간.', action: '팝업 자세히 보기', to: '/popups?q=KINETIC' },
 ]
 
 export default function HomeEvents() {
