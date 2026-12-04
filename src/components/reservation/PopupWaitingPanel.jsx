@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useRealtimeTopics } from '../../hooks/useRealtimeTopics.js'
 import { useApp } from '../../context/AppContext.jsx'
-import { createWaiting, createWaitingPoll, cancelWaiting } from '../../api/waitingApi.js'
+import { createWaiting, cancelWaiting } from '../../api/waitingApi.js'
+import { getMyWaitings } from '../../api/mypageApi.js'
 import { getPopup } from '../../api/popupApi.js'
-import { loadWaitingIds, addWaitingId } from '../../utils/waitingStore.js'
 import { getWaitingUnavailableReason, getWaitingOpeningState } from '../../utils/popupWaitingAvailability.js'
 
 const labels={WAITING:'대기 중',CALLED:'입장 호출',ENTERED:'입장 완료',CANCELLED:'대기 취소',EXPIRED:'호출 만료'}
@@ -34,7 +34,6 @@ export default function PopupWaitingPanel({popup,popId,demo}) {
   useEffect(()=>{
     if(demo || !owner)return
     let alive=true,timer,running=false
-    const pollWaiting = createWaitingPoll(owner)
     async function refresh(){
       if(!alive || running || document.hidden)return
       if(lock.current){timer=setTimeout(refresh,1000);return}
@@ -42,24 +41,17 @@ export default function PopupWaitingPanel({popup,popId,demo}) {
       const version=mutationVersion.current
       try {
         const saved=JSON.parse(sessionStorage.getItem(key) || 'null')
-        const ids=[...new Set([...loadWaitingIds(owner), ...(saved?.waitingId ? [saved.waitingId] : [])])]
-        const results=await Promise.allSettled(ids.map(pollWaiting))
-        const failure=results.find(result=>result.status==='rejected')
-        const rows=results.filter(result=>result.status==='fulfilled').map(result=>result.value).filter(row=>row!==null)
+        const rows=await getMyWaitings()
         if(rows.some(row=>!Number.isSafeInteger(row?.waitingId)||typeof row?.status!=='string'))throw new Error('Invalid response')
         const mine=rows.find(row=>Number(row.popId)===popId && isActive(row))
         const latestPopup=await getPopup(popId)
         if(!alive || lock.current || version!==mutationVersion.current)return
         setCurrentPopup(latestPopup)
-        const savedIndex=ids.indexOf(saved?.waitingId)
-        if(results[savedIndex]?.status==='fulfilled' && results[savedIndex].value===null) {
-          sessionStorage.removeItem(key)
-        }
         if(mine){setRecord(mine);setUncertain(false);sessionStorage.setItem(key,JSON.stringify({waitingId:mine.waitingId}))}
         else if(saved?.pending){setUncertain(true)}
-        else if(!failure){setRecord(null)}
-        setReady(!failure)
-        setError(failure ? '일부 접수 내역을 확인하지 못했습니다. 중복 접수 방지를 위해 다시 확인해 주세요.' : '')
+        else{setRecord(null);if(saved)sessionStorage.removeItem(key)}
+        setReady(true)
+        setError('')
       } catch(requestError){if(alive){setReady(false);setError(errorText(requestError))}}
       finally{running=false;if(alive)timer=setTimeout(refresh,5000)}
     }
@@ -94,11 +86,9 @@ export default function PopupWaitingPanel({popup,popId,demo}) {
       if(!Number.isSafeInteger(result?.waitingId)||Number(result.popId)!==popId||typeof result.status!=='string')throw new Error('Invalid response')
       // 응답 번호를 먼저 보관한 뒤 내 예약·웨이팅 목록에 연결합니다.
       sessionStorage.setItem(key,JSON.stringify({waitingId:result.waitingId}))
-      let saved=true
-      try{addWaitingId(result.waitingId,owner)}catch{saved=false}
       if(!active.current)return
       setRecord(result);setUncertain(false)
-      setNotice(saved ? '접수되었습니다. 내 예약·웨이팅에서 확인하거나 취소할 수 있어요.' : `서버 접수 완료 · 접수 ID ${result.waitingId}를 기록해 주세요. 브라우저 목록 저장에 실패했습니다.`)
+      setNotice('접수되었습니다. 내 예약·웨이팅에서 확인하거나 취소할 수 있어요.')
     } catch(requestError){
       if(!active.current)return
       const unknown=started && (received || !requestError.response && Boolean(requestError.request) || requestError.response?.status>=500)
