@@ -121,7 +121,7 @@ function BasicPopupDetail({ onCreateHold }) {
           {/* 이미지 */}
           <div className="bpd-favorite-gallery">
             {images.length > 0 ? (
-              <div className={'bpd-gallery' + galleryClass}>
+              <div className={'bpd-gallery' + galleryClass + (hasBanner ? ' is-banner' : '')}>
                 {images.slice(0, 3).map((src, i) => (
                   <img
                     key={src + i}
