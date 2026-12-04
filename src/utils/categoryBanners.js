@@ -7,13 +7,14 @@ const categories = [
   ['SPORTS', '스포츠'],
 ]
 
-const SEED_POSTER = /(\/uploads\/)(ent|char|fashion|food|living|sports)-(\d{2})\.webp(?:\?.*)?$/i
+// 업로드된 포스터(/uploads/이름.확장자) -> 같은 이름의 배너(/uploads/banner-이름-h|v.webp)
+const UPLOADED_POSTER = /(\/uploads\/)(?!banner-)([A-Za-z0-9_-]+)\.(?:webp|jpe?g|png|gif)(?:\?.*)?$/i
 
 export function toBannerImage(posterUrl, orientation = 'h') {
   if (!posterUrl || typeof posterUrl !== 'string') return ''
   const suffix = orientation === 'v' ? 'v' : 'h'
-  if (!SEED_POSTER.test(posterUrl)) return posterUrl
-  return posterUrl.replace(SEED_POSTER, `$1banner-$2-$3-${suffix}.webp`)
+  if (!UPLOADED_POSTER.test(posterUrl)) return posterUrl
+  return posterUrl.replace(UPLOADED_POSTER, `$1banner-$2-${suffix}.webp`)
 }
 
 export function toVerticalBannerImage(posterUrl) {

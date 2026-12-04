@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { toVerticalBannerImage } from '../../utils/categoryBanners.js'
 import CongestionBar from './CongestionBar.jsx'
 import '../../styles/Home.css'
 import '../../styles/HomeRefresh.css'
@@ -44,7 +45,13 @@ export default function PopupCard({ popup, showCongestion = false }) {
       >
         {popup.image ? (
           <img
-            src={popup.image}
+            src={toVerticalBannerImage(popup.image)}
+            onError={(event) => {
+              // 세로 배너 파일이 없으면 원래 포스터로 한 번만 교체
+              if (event.currentTarget.getAttribute('src') !== popup.image) {
+                event.currentTarget.src = popup.image
+              }
+            }}
             alt={popup.title}
             loading="lazy"
             style={{

@@ -9,6 +9,7 @@ import PopupFavoriteButton from '../components/common/PopupFavoriteButton.jsx'
 import GoodsCard from '../components/common/GoodsCard.jsx'
 import { usePopup, usePopupProducts } from '../hooks/usePopups'
 import { rememberPopup } from '../utils/recentPopups.js'
+import { toBannerImage } from '../utils/categoryBanners.js'
 import './PopupDetail.css'
 import PopupLifecycleBadge from '../components/common/PopupLifecycleBadge.jsx'
 import PopupReservationPanel from '../components/reservation/PopupReservationPanel.jsx'
@@ -95,6 +96,9 @@ function BasicPopupDetail({ onCreateHold }) {
   ).filter(Boolean)
   const galleryClass = images.length >= 3 ? '' : images.length === 2 ? ' is-double' : ' is-single'
 
+  // 시드 포스터(파일명 규칙)면 상단은 가로 배너, 소개 탭에 원래 포스터 표시
+  const hasBanner = Boolean(popup.image) && toBannerImage(popup.image) !== popup.image
+
   const description =
     popup.description ||
     popup.content ||
@@ -117,11 +121,17 @@ function BasicPopupDetail({ onCreateHold }) {
           {/* 이미지 */}
           <div className="bpd-favorite-gallery">
             {images.length > 0 ? (
-              <div className={'bpd-gallery' + galleryClass}>
+              <div className={'bpd-gallery' + galleryClass + (hasBanner ? ' is-banner' : '')}>
                 {images.slice(0, 3).map((src, i) => (
                   <img
                     key={src + i}
-                    src={src}
+                    src={i === 0 ? toBannerImage(src) : src}
+                    onError={(event) => {
+                      // 가로 배너 파일이 없으면 원래 포스터로 한 번만 교체
+                      if (event.currentTarget.getAttribute('src') !== src) {
+                        event.currentTarget.src = src
+                      }
+                    }}
                     alt={i === 0 ? popup.title : `${popup.title} ${i + 1}`}
                     className={i === 0 ? 'bpd-gallery-main' : 'bpd-gallery-sub'}
                   />
@@ -168,6 +178,15 @@ function BasicPopupDetail({ onCreateHold }) {
                 <div className="bpd-eyebrow">ABOUT</div>
                 <h2 className="bpd-headline">{popup.title}</h2>
                 <p className="bpd-desc">{description}</p>
+                
+                {hasBanner && (
+                  <img
+                    className="bpd-poster"
+                    src={popup.image}
+                    alt={`${popup.title} 포스터`}
+                    loading="lazy"
+                  />
+                )}
 
                 <div className="bpd-notice">
                   <h3>방문 전 꼭 확인해 주세요</h3>
