@@ -1,0 +1,72 @@
+.coupon-admin-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.coupon-admin-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  color: #4b5563;
+}
+
+.coupon-admin-form input {
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.coupon-admin-form-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 16px;
+}
+
+.coupon-admin-button {
+  padding: 8px 16px;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  background: #fff;
+  color: #111827;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.coupon-admin-button.primary {
+  height: 44px;
+  padding: 0 18px;
+  border-color: #465235;
+  background: #465235;
+  color: #fff;
+}
+
+.coupon-admin-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.coupon-admin-error {
+  margin: 0;
+  color: #dc2626;
+  font-size: 13px;
+}
+
+.coupon-admin-notice {
+  margin: 12px 0;
+  color: #137333;
+  font-size: 14px;
+}
+
+@media (max-width: 768px) {
+  .coupon-admin-form {
+    grid-template-columns: 1fr;
+  }
+}
