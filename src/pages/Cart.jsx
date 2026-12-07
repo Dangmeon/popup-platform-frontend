@@ -4,6 +4,7 @@ import '../styles/Cart.css'
 import { useApp } from '../context/AppContext.jsx'
 import { getCart, deleteCartItem, updateCartItem } from '../api/cartApi'
 import { getPopups, getPopupProducts } from '../api/popupApi.js'
+import { toImageUrl } from '../utils/imageUrl.js'
 
 function getErrorMessage(error) {
   const status = error?.response?.status
@@ -214,7 +215,7 @@ function CartPage({ authed }) {
           quantity: i.quantity,
           name: i.productName,
           price: i.price,
-          image: i.productImg,
+          image: toImageUrl(i.productImg || ''),
         })),
       },
     })
@@ -284,7 +285,7 @@ function CartPage({ authed }) {
               />
               <img
                 className="cp-thumb"
-                src={item.productImg || '/mascot-empty.png'}
+                src={toImageUrl(item.productImg || '') || '/mascot-empty.png'}
                 alt=""
                 style={{ width: '70px', height: '70px', objectFit: 'cover', borderRadius: '8px', marginRight: '16px' }}
               />

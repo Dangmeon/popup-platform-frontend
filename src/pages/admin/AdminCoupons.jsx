@@ -25,6 +25,8 @@ function AdminCoupons() {
 
   const [issuingId, setIssuingId] = useState(null)
   const [message, setMessage] = useState('')
+  // 전체 지급 실패 메시지: 목록 불러오기 오류(listError)와 분리해서 목록을 유지합니다.
+  const [issueError, setIssueError] = useState('')
   const lock = useRef(false)
 
   // 쿠폰 목록 조회
@@ -40,6 +42,7 @@ function AdminCoupons() {
       })
       .catch((error) => {
         if (!active) return
+        // 목록 조회 실패일 때만 목록을 비웁니다.
         setCoupons([])
         setListError(errorMessage(error, '쿠폰 목록을 불러오지 못했습니다.'))
         setLoading(false)
@@ -50,8 +53,14 @@ function AdminCoupons() {
     }
   }, [reloadKey])
 
+  // 처음 조회 실패 후 "다시 불러오기" 버튼용 (로딩 문구를 보여 줍니다)
   function reload() {
     setLoading(true)
+    setReloadKey((value) => value + 1)
+  }
+
+  // 지급·생성 뒤 최신 수량 반영용 (화면이 깜빡이지 않도록 로딩 문구를 켜지 않습니다)
+  function refresh() {
     setReloadKey((value) => value + 1)
   }
 
@@ -83,6 +92,7 @@ function AdminCoupons() {
     setCreating(true)
     setFormError('')
     setMessage('')
+    setIssueError('')
 
     try {
       // 기존 쿠폰 생성 API: 수량 필드 이름은 stock
@@ -95,7 +105,7 @@ function AdminCoupons() {
       })
       setForm(EMPTY_FORM)
       setMessage(`${name} 쿠폰이 생성되었습니다.`)
-      reload()
+      refresh()
     } catch (error) {
       setFormError(errorMessage(error, '쿠폰을 생성하지 못했습니다.'))
     } finally {
@@ -112,19 +122,23 @@ function AdminCoupons() {
     lock.current = true
     setIssuingId(coupon.id)
     setMessage('')
-    setListError('')
+    setIssueError('')
 
     try {
       await issueCouponToAll(coupon.id)
       setMessage(`${coupon.name} 쿠폰을 전체 지급했습니다.`)
-      reload()
     } catch (error) {
-      setListError(errorMessage(error, '쿠폰을 전체 지급하지 못했습니다.'))
+      setIssueError(errorMessage(error, '쿠폰을 전체 지급하지 못했습니다.'))
     } finally {
+      // 성공·실패와 상관없이 서버의 최신 수량을 다시 가져옵니다.
+      refresh()
       lock.current = false
       setIssuingId(null)
     }
   }
+
+  // 소진된(잔여 수량 0 이하) 쿠폰은 목록에서 숨깁니다.
+  const visibleCoupons = coupons.filter((coupon) => coupon.remaining > 0)
 
   return (
     <div className="admin-coupons">
@@ -196,14 +210,16 @@ function AdminCoupons() {
         </form>
       </section>
 
-      {message && <p role="status" className="coupon-admin-notice">{message}</p>}
 
       {/* 쿠폰 목록 */}
       <section className="admin-panel" aria-label="쿠폰 목록" aria-busy={loading}>
         <div className="admin-panel-header">
           <h3>쿠폰 목록</h3>
-          {!loading && !listError && <span>전체 {coupons.length}개</span>}
+          {!loading && !listError && <span>전체 {visibleCoupons.length}개</span>}
         </div>
+
+        {message && <p role="status" className="coupon-admin-notice">{message}</p>}
+        {issueError && <p role="alert" className="coupon-admin-error">{issueError}</p>}
 
         {loading && <p role="status">쿠폰 목록을 불러오는 중입니다.</p>}
 
@@ -228,7 +244,7 @@ function AdminCoupons() {
                 </tr>
               </thead>
               <tbody>
-                {coupons.map((coupon) => (
+                {visibleCoupons.map((coupon) => (
                   <tr key={coupon.id}>
                     <td>{coupon.name}</td>
                     <td>{formatWon(coupon.discountAmount)}</td>
@@ -246,9 +262,9 @@ function AdminCoupons() {
                   </tr>
                 ))}
 
-                {coupons.length === 0 && (
+                {visibleCoupons.length === 0 && (
                   <tr>
-                    <td colSpan={4}>등록된 쿠폰이 없습니다.</td>
+                    <td colSpan={4}>지급 가능한 쿠폰이 없습니다.</td>
                   </tr>
                 )}
               </tbody>
