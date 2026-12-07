@@ -25,6 +25,26 @@ async function requestApi(url, options = {}) {
   }
 }
 
+// 주문에 사용한 쿠폰 정보 (서버 응답 필드 이름은 확인 전이라 여러 후보를 본다)
+function pickCoupon(source) {
+  const nested = source.coupon ?? source.userCoupon?.coupon ?? source.userCoupon ?? null
+  const name =
+    source.couponName ??
+    (nested && typeof nested === 'object' ? nested.name ?? nested.couponName : null) ??
+    null
+  const discount = Number(
+    source.couponDiscountAmount ??
+      source.couponDiscount ??
+      source.discountAmount ??
+      (nested && typeof nested === 'object' ? nested.discountAmount : 0) ??
+      0
+  )
+
+  const safeDiscount = Number.isFinite(discount) && discount > 0 ? discount : 0
+  if (!name && safeDiscount === 0) return null
+  return { name: name || '쿠폰', discountAmount: safeDiscount }
+}
+
 function normalizeOrder(raw = {}) {
   const source = raw.order && typeof raw.order === 'object' ? raw.order : raw
   const orderId =
@@ -77,6 +97,9 @@ function normalizeOrder(raw = {}) {
     statusLabel: source.statusLabel ?? STATUS_LABELS[rawStatus] ?? rawStatus,
     expiresAt: source.expiresAt ?? null,
     totalAmount,
+    coupon: pickCoupon(source),
+    userCouponId: source.userCouponId ?? source.userCoupon?.userCouponId ?? source.userCoupon?.id ?? null,
+    couponId: source.couponId ?? source.coupon?.couponId ?? null,
     items: normalizedItems,
     item: {
       ...primaryItem,
@@ -108,6 +131,7 @@ export default function MyOrders() {
   const [selectedOrder, setSelectedOrder] = useState(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [cancelingId, setCancelingId] = useState(null)
+  const [myCoupons, setMyCoupons] = useState([])
 
   // GET /api/orders - 로그인한 사용자의 주문 목록 조회
   useEffect(() => {
@@ -140,6 +164,21 @@ export default function MyOrders() {
 
     fetchOrders()
 
+    return () => {
+      active = false
+    }
+  }, [])
+
+  // GET /api/coupons/my - 내 쿠폰 목록 (사용한 쿠폰도 used: true 로 함께 옴)
+  useEffect(() => {
+    let active = true
+    requestApi('/api/coupons/my')
+      .then((data) => {
+        if (active) setMyCoupons(Array.isArray(data) ? data : [])
+      })
+      .catch(() => {
+        // 쿠폰 목록을 못 받아도 주문 화면은 그대로 보여 준다
+      })
     return () => {
       active = false
     }
@@ -199,6 +238,22 @@ export default function MyOrders() {
   }
 
   const canCancel = (status) => ['PENDING', 'PAID'].includes(status)
+
+  // 주문에 쓴 쿠폰 찾기: 주문 응답에 쿠폰 정보가 있으면 그대로, 없으면 내 쿠폰 목록에서 id로 찾는다
+  const findCoupon = (order) => {
+    if (!order) return null
+    if (order.coupon) return order.coupon
+    const found =
+      myCoupons.find(
+        (c) => order.userCouponId != null && String(c.userCouponId) === String(order.userCouponId)
+      ) ??
+      myCoupons.find(
+        (c) => c.used && order.couponId != null && String(c.couponId) === String(order.couponId)
+      )
+    if (!found) return null
+    return { name: found.name || '쿠폰', discountAmount: Number(found.discountAmount) || 0 }
+  }
+  const selectedCoupon = findCoupon(selectedOrder)
 
   return (
     <div className="my-orders-container">
@@ -320,6 +375,14 @@ export default function MyOrders() {
                   </>
                 )}
                 <hr />
+                {/* 쿠폰을 쓴 주문에만 보여 준다 */}
+                {selectedCoupon && (
+                  <p>
+                    <strong>사용 쿠폰:</strong> {selectedCoupon.name}
+                    {selectedCoupon.discountAmount > 0 &&
+                      ` (-${won(selectedCoupon.discountAmount)})`}
+                  </p>
+                )}
                 <p><strong>총 결제금액:</strong> {won(selectedOrder.totalAmount)}</p>
               </div>
             )}
