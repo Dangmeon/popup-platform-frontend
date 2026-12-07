@@ -1,9 +1,9 @@
 /* 모든 팝업에서 사용하는 상세·예약 레이아웃 */
 .container.pd-layout { max-width:1320px; display:grid; grid-template-columns:minmax(0,1fr) 370px; gap:34px; align-items:start; padding-top:30px; padding-bottom:60px; }
-.pd-main { min-width:0; }.pd-aside { position:sticky; top:115px; min-width:0; }
+.pd-main { min-width:0; }.pd-aside { min-width:0; }
 .pd-layout .fpd-top { display:flex; flex-direction:column; gap:24px; margin-top:0; }.pd-layout .fpd-poster { width:100%; max-width:none; margin:0; background:#f5f7f0; border-radius:18px; overflow:hidden; }.pd-layout .fpd-poster img { display:block; width:100%; max-height:520px; object-fit:contain; border-radius:0; }.pd-layout .fpd-info { width:100%; }.pd-layout .fpd-title { font-size:32px; color:#293323; word-break:keep-all; }.pd-layout .fpd-tag { color:#68754b; border-color:#cdd8bc; }.pd-layout .fpd-meta { margin:18px 0; }.pd-layout .fpd-meta dt { color:#7f9067; background:#f1f5e9; }.pd-layout .fpd-meta dd { font-size:14px; }.pd-layout .fpd-zone { color:#7d896c; border-color:#e0e7d6; }
 .pd-layout .fpd-tabs { margin-top:30px; border-color:#e3e8db; }.pd-layout .fpd-tab.active { color:#68754b; border-color:#68754b; }.pd-layout .fpd-eyebrow,.pd-layout .fpd-good-price { color:#68754b; }.pd-layout .fpd-notice { background:#f5f7ef; color:#6a7759; }.pd-layout .fpd-notice p,.pd-layout .fpd-desc { color:#7b886b; }.pd-layout .fpd-headline { font-size:26px; }
-.bpd.pd-server { max-width:1320px; padding-top:24px; }.pd-server .bpd-layout { grid-template-columns:minmax(0,1fr) 370px; gap:34px; }.pd-server .bpd-aside { position:sticky; top:115px; }.pd-server .bpd-title { color:#293323; }.pd-server .bpd-tab.active { color:#68754b; border-color:#68754b; }.pd-server .bpd-notice { background:#f5f7ef; }.pd-server .bpd-eyebrow { color:#68754b; }
+.bpd.pd-server { max-width:1320px; padding-top:24px; }.pd-server .bpd-layout { grid-template-columns:minmax(0,1fr) 370px; gap:34px; }.pd-server .bpd-title { color:#293323; }.pd-server .bpd-tab.active { color:#68754b; border-color:#68754b; }.pd-server .bpd-notice { background:#f5f7ef; }.pd-server .bpd-eyebrow { color:#68754b; }
 
 /* 오른쪽 예약·웨이팅 패널 */
 .rp-panel { padding:22px; border:1px solid #e1e7d7; border-radius:20px; background:white; box-shadow:0 8px 28px #46523508; color:#39462d; }
