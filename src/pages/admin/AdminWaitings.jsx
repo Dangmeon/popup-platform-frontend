@@ -1,10 +1,7 @@
 import SearchablePopupSelect from '../../components/admin/SearchablePopupSelect.jsx'
 import { useEffect, useState } from 'react'
 import { getPopups } from '../../api/admin/popupApi'
-import {
-  getWaitings,
-  getWaiting,
-} from '../../api/admin/waitingApi'
+import { getWaitings } from '../../api/admin/waitingApi'
 import './AdminWaitings.css'
 import { useRealtimeTopics } from '../../hooks/useRealtimeTopics.js'
 
@@ -56,14 +53,10 @@ function AdminWaitings() {
 
   // 상세 정보
   const [selectedId, setSelectedId] = useState(null)
-  const [selectedWaiting, setSelectedWaiting] = useState(null)
-  const [detailLoading, setDetailLoading] = useState(false)
-  const [detailError, setDetailError] = useState('')
 
   // 재조회
   const [popupRetryKey, setPopupRetryKey] = useState(0)
   const [listRetryKey, setListRetryKey] = useState(0)
-  const [detailRetryKey, setDetailRetryKey] = useState(0)
 
   // 선택한 팝업의 웨이팅 실시간 구독
   useRealtimeTopics(
@@ -73,10 +66,6 @@ function AdminWaitings() {
         // 웨이팅 목록 갱신
         setListRetryKey(previous => previous + 1)
 
-        // 상세 정보가 열려 있다면 함께 갱신
-        if (selectedId !== null) {
-          setDetailRetryKey(previous => previous + 1)
-        }
       }
   )
 
@@ -160,43 +149,6 @@ function AdminWaitings() {
     }
   }, [popId, keyword, status, listRetryKey])
 
-  // 상세 조회
-  useEffect(() => {
-    let active = true
-
-    async function loadWaiting() {
-      setSelectedWaiting(null)
-      setDetailError('')
-
-      if (selectedId === null) {
-        setDetailLoading(false)
-        return
-      }
-
-      setDetailLoading(true)
-
-      try {
-        const response = await getWaiting(selectedId)
-
-        if (active) setSelectedWaiting(response)
-      } catch (error) {
-        if (active) {
-          setDetailError(
-            error.message || '웨이팅 상세 정보를 불러오지 못했습니다.'
-          )
-        }
-      } finally {
-        if (active) setDetailLoading(false)
-      }
-    }
-
-    loadWaiting()
-
-    return () => {
-      active = false
-    }
-  }, [selectedId, detailRetryKey])
-
   // 팝업 변경
   function handlePopupChange(value) {
     setPopId(value)
@@ -211,9 +163,11 @@ function AdminWaitings() {
     setStatus('')
   }
 
+  const selectedWaiting = waitings.find((waiting) => waiting.waitingId === selectedId)
+  const popupName = popups.find((popup) => String(popup.popId) === String(popId))?.title
   const detailRows = selectedWaiting
     ? [
-        ['팝업명', selectedWaiting.popupName],
+        ['팝업명', popupName || '—'],
         ['대기번호', selectedWaiting.queueNumber],
         ['체크인 코드', selectedWaiting.checkInCode],
         ['대기 인원', `${selectedWaiting.peopleCount}명`],
@@ -407,7 +361,7 @@ function AdminWaitings() {
           <section
             className="admin-panel waiting-admin-detail"
             aria-labelledby="waiting-admin-detail-title"
-            aria-busy={detailLoading}
+            aria-busy={listLoading}
           >
             <div className="admin-panel-header">
               <h3 id="waiting-admin-detail-title">현장 대기 상세</h3>
@@ -420,26 +374,7 @@ function AdminWaitings() {
               </button>
             </div>
 
-            {detailLoading && (
-              <p role="status">웨이팅 정보를 불러오는 중입니다.</p>
-            )}
-
-            {detailError && (
-              <div>
-                <p role="alert">{detailError}</p>
-                <button
-                  type="button"
-                  className="waiting-admin-button"
-                  onClick={() =>
-                    setDetailRetryKey((previous) => previous + 1)
-                  }
-                >
-                  다시 불러오기
-                </button>
-              </div>
-            )}
-
-            {!detailLoading && !detailError && selectedWaiting && (
+            {selectedWaiting ? (
               <dl className="waiting-admin-info">
                 {detailRows.map(([label, value]) => (
                   <div key={label}>
@@ -448,6 +383,8 @@ function AdminWaitings() {
                   </div>
                 ))}
               </dl>
+            ) : (
+              <p role="status">{listLoading ? '웨이팅 정보를 불러오는 중입니다.' : '현재 목록에서 해당 웨이팅을 찾을 수 없습니다.'}</p>
             )}
           </section>
         )}
