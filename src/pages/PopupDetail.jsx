@@ -30,7 +30,7 @@ function resolveGoodsDetailId(item) {
   return String(candidate)
 }
 
-function BasicPopupDetail({ onCreateHold }) {
+function BasicPopupDetail({ onCreateHold, activeHold }) {
   const { popupId } = useParams()
   const navigate = useNavigate()
   const app = useApp()
@@ -252,18 +252,19 @@ function BasicPopupDetail({ onCreateHold }) {
         </div>
 
         {/* 오른쪽: 예약·대기 */}
-        <aside className="bpd-aside"><PopupReservationPanel popup={popup} onCreateHold={onCreateHold} /></aside>
+        <aside className="bpd-aside"><PopupReservationPanel popup={popup} onCreateHold={onCreateHold} activeHold={activeHold} /></aside>
       </div>
     </div>
   )
 }
 
-export default function PopupDetail({ onCreateHold }) {
+export default function PopupDetail({ onCreateHold, activeHold }) {
   const { popupId } = useParams()
   const app = useApp()
 
   return <BasicPopupDetail
     onCreateHold={onCreateHold}
+    activeHold={activeHold}
     key={`${popupId}:${app.currentUser?.username || app.currentUser?.email || 'guest'}`}
   />
 }

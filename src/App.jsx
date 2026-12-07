@@ -36,7 +36,6 @@ import Signup from './pages/Signup.jsx'
 import NotFound from './pages/NotFound.jsx'
 import ResetPassword from './pages/ResetPassword.jsx'
 
-import ReservationConfirm from './pages/ReservationConfirm'
 import ReservationComplete from './pages/ReservationComplete'
 import ReservationEdit from './pages/ReservationEdit'
 
@@ -289,7 +288,6 @@ function App() {
   const [reservation, setReservation] = useState(null)
   const [reservationError, setReservationError] = useState('')
   const [cancelledNotice,setCancelledNotice] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
   const [checkingStatus, setCheckingStatus] = useState(false)
   const [managing, setManaging] = useState(false)
   const [qrVersion, setQrVersion] = useState(0)
@@ -460,7 +458,7 @@ function App() {
     } else if (nextReservation.reservationStatus === 'CONFIRMED') {
       navigate(`/reservations/complete?reservationId=${nextReservation.reservationId}`, { replace: true })
     } else {
-      navigate('/reservations/confirm', { replace: true })
+      navigate(nextReservation.popId == null ? '/popups' : `/popups/${nextReservation.popId}`, { replace: true })
     }
   }
 
@@ -562,7 +560,6 @@ function App() {
         applyReservation(latest)
         return latest
       }
-      navigate('/reservations/confirm')
       throw new Error('진행 중인 임시 예약을 먼저 확인해 주세요.')
     }
 
@@ -682,72 +679,6 @@ function App() {
     } finally {
       requestLock.current = false
       setCheckingStatus(false)
-    }
-  }
-
-  // 예약 확정
-  async function handleReservationComplete() {
-    if (!hasReservation || requestLock.current) return
-
-    if (reservation.reservationStatus === 'CONFIRMED') {
-      navigate('/reservations/complete', { replace: true })
-      return
-    }
-
-    if (reservation.reservationStatus !== 'HOLD') return
-
-    const currentReservation = reservation
-    const owner = username
-
-    requestLock.current = true
-    setSubmitting(true)
-    setReservationError('')
-
-    try {
-      const latestResponse = await getReservation({
-        reservationId: currentReservation.reservationId,
-      })
-
-      let nextReservation = mapReservation(
-        latestResponse,
-        currentReservation
-      )
-
-      if (currentUsername.current !== owner) return
-
-      if (nextReservation.reservationStatus === 'HOLD') {
-        const response = await confirmReservation({
-          reservationId: nextReservation.reservationId,
-        })
-
-        nextReservation = mapReservation(
-          response,
-          nextReservation
-        )
-      }
-
-      rememberReservation(nextReservation)
-
-      if (currentUsername.current !== owner) return
-
-      applyReservation(nextReservation)
-
-      if (nextReservation.reservationStatus === 'CONFIRMED') {
-        app.showToast('예약이 확정되었습니다.')
-      } else if (
-        nextReservation.reservationStatus === 'EXPIRED'
-      ) {
-        setReservationError(
-          '예약 확정 시간이 만료되었습니다. 회차를 다시 선택해 주세요.'
-        )
-      }
-    } catch (error) {
-      if (currentUsername.current === owner) {
-        setReservationError(getReservationError(error))
-      }
-    } finally {
-      requestLock.current = false
-      setSubmitting(false)
     }
   }
 
@@ -896,36 +827,6 @@ function App() {
     }
   }
 
-  // 회차 다시 선택
-  function handleSelectAgain() {
-    if (
-      !hasReservation ||
-      !['EXPIRED', 'CANCELLED'].includes(
-        reservation.reservationStatus
-      )
-    ) {
-      return
-    }
-
-    try {
-      sessionStorage.removeItem(getStorageKey(username))
-    } catch {
-      setReservationError(
-        '저장된 예약번호를 정리하지 못했습니다. 다시 시도해 주세요.'
-      )
-      return
-    }
-
-    const { popId, peopleCount } = reservation
-
-    setReservation(null)
-    setReservationError('')
-
-    navigate(`/popups/${popId}/reserve`, {
-      state: { peopleCount },
-    })
-  }
-
   // 변경 요청
   function handleUpdateReservation(changes) {
     return handleManageReservation('update', changes)
@@ -990,44 +891,13 @@ function App() {
           <Route path="/popups" element={<PopupList />} />
           <Route
             path="/popups/:popupId"
-            element={<PopupDetail onCreateHold={handleCreateHold} />}
+            element={<PopupDetail onCreateHold={handleCreateHold} activeHold={hasReservation && reservation.reservationStatus === 'HOLD' ? reservation : null} />}
           />
 
           {/* 예약 날짜 및 시간 선택 */}
           <Route
             path="/popups/:popupId/reserve"
             element={<LegacyReservationRedirect />}
-          />
-
-          {/* 예약 정보 확인 */}
-          <Route
-            path="/reservations/confirm"
-            element={guardReservationPage(
-              reservation?.reservationStatus === 'CONFIRMED' ? (
-                <Navigate
-                  to="/reservations/complete"
-                  replace
-                />
-              ) : (
-                <ReservationConfirm
-                  reservationId={reservation?.reservationId}
-                  reservationStatus={
-                    reservation?.reservationStatus
-                  }
-                  expiresAt={reservation?.expiresAt}
-                  selectedDate={reservation?.date}
-                  selectedTime={reservation?.time}
-                  peopleCount={reservation?.peopleCount}
-                  submitting={submitting}
-                  checkingStatus={checkingStatus}
-                  error={reservationError}
-                  onBack={handleSelectAgain}
-                  onConfirm={handleReservationComplete}
-                  onCheckStatus={handleCheckStatus}
-                />
-              ),
-              true
-            )}
           />
 
           {/* 예약 완료 */}
@@ -1055,7 +925,7 @@ function App() {
                 />
               ) : (
                 <Navigate
-                  to="/reservations/confirm"
+                  to={reservation?.popId == null ? '/popups' : `/popups/${reservation.popId}`}
                   replace
                 />
               ),
@@ -1077,7 +947,7 @@ function App() {
                 />
               ) : (
                 <Navigate
-                  to="/reservations/confirm"
+                  to={reservation?.popId == null ? '/popups' : `/popups/${reservation.popId}`}
                   replace
                 />
               ),
