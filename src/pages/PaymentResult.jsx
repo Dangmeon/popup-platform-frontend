@@ -139,7 +139,10 @@ export function PaymentSuccess() {
     return (
       <div className="pr-page">
         <div className="pr-card">
-          <div className="pr-spinner" />
+          <div className="pr-payment-mascot" aria-hidden="true">
+            <img className="pr-mascot-raised" src="/mascot-payment.png" alt="" width="144" height="144" />
+            <img className="pr-mascot-ready" src="/mascot-payment-ready.png" alt="" width="144" height="144" />
+          </div>
           <h1 className="pr-title">결제를 확인하는 중이에요</h1>
           <p className="pr-desc">창을 닫지 말고 잠시만 기다려 주세요.</p>
         </div>

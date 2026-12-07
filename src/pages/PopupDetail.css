@@ -114,9 +114,8 @@
 .bpd-map { text-align: center; padding: 20px 0; }
 .bpd-map-place { margin: 0 0 16px; font-size: 17px; font-weight: 600; }
 
-/* 오른쪽 예약·대기 */
+/* 오른쪽 예약·대기 (스크롤을 따라오지 않고 제자리에 둔다) */
 .bpd-aside {
-  position: sticky; top: 24px;
   display: flex; flex-direction: column; gap: 16px;
 }
 .bpd-side-card {

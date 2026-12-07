@@ -86,6 +86,15 @@ export default function AdminOrders() {
       {detailError && <div role="alert"><p>{detailError}</p><button className="admin-chart-select" onClick={retryDetail}>다시 불러오기</button></div>}
       {!detailLoading && !detailError && detail?.orderId === selectedId && <>
         <dl>{[['주문번호', detail.orderId], ['결제 주문번호', detail.tossOrderId], ['주문자', detail.userName], ['이메일', detail.userEmail], ['주문 금액', money(detail.totalPrice)], ['주문 상태', statuses[detail.status] || detail.status], ['주문 일시', date(detail.orderedAt)], ['결제 일시', date(detail.paymentAt)]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}</dl>
+        {detail.coupon && (
+          <>
+            <h4>쿠폰 사용 내역</h4>
+            <dl>
+              <div><dt>사용 쿠폰</dt><dd>{detail.coupon.name}</dd></div>
+              <div><dt>쿠폰 할인</dt><dd>-{money(detail.coupon.discountAmount)}</dd></div>
+            </dl>
+          </>
+        )}
         <h4>주문 상품</h4>
         <ul className="order-detail-products">{detail.items.map((item, index) => <li key={`${item.prdId}-${index}`}><div className="order-detail-image"><ProductImage key={item.url} url={item.url} name={item.productName} /></div><div><strong>{item.productName || '상품명 미등록'}</strong><p>수량 {item.quantity ?? '—'}개 · 주문 당시 단가 {item.unitPrice == null ? '기록 없음' : money(item.unitPrice)}</p></div></li>)}</ul>
         {!detail.items.length && <p>등록된 주문 상품이 없습니다.</p>}
