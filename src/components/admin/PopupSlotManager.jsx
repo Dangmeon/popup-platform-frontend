@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import http from '../../api/axiosInstance.js'
 import { errorText, rows } from '../../api/admin/liveUtils.js'
 import { useAsync } from '../../hooks/useAsync.js'
+import { serverDate, serverTime } from '../../utils/serverDateFields.js'
 import './PopupSlotManager.css'
 
 const slotFields = [
@@ -16,6 +17,10 @@ const generateFields = [
   ['lunchStart', '점심 시작', 'time'], ['lunchEnd', '점심 종료', 'time'], ['capacity', '정원', 'number'],
 ]
 const blankSlot = { slotNum: 1, slotDate: '', startTime: '', endTime: '', capacity: '' }
+
+function normalizeSlot(slot) {
+  return { ...slot, slotDate: serverDate(slot.slotDate), startTime: serverTime(slot.startTime), endTime: serverTime(slot.endTime) }
+}
 
 // 취소·만료 예약을 포함한 회차 이력 확인
 function hasSlotHistory(slot) {
@@ -36,7 +41,7 @@ export default function PopupSlotManager({ popId, refresh = 0, onBusyChange }) {
   function loadSlots(signal) {
     return http.get('/api/popups/' + popId + '/slots', {
       params: { date: date || undefined }, signal,
-    }).then(({ data }) => rows(data))
+    }).then(({ data }) => rows(data).map(normalizeSlot))
   }
 
   const { data: loadedSlots, error: loadFailure, loading } = useAsync(loadSlots, [date, popId, refresh, retry].join('|'))
@@ -65,7 +70,7 @@ export default function PopupSlotManager({ popId, refresh = 0, onBusyChange }) {
   function viewSlot(id) {
     run(async () => {
       const { data } = await http.get('/api/slots/' + id)
-      setEditor({ type: 'edit', id, values: data })
+      setEditor({ type: 'edit', id, values: normalizeSlot(data) })
     })
   }
 
@@ -76,7 +81,7 @@ export default function PopupSlotManager({ popId, refresh = 0, onBusyChange }) {
     const payload = Object.fromEntries(fields.flatMap(([key, , type]) => {
       const value = editor.values[key]
       if (value == null || value === '') return []
-      return [[key, type === 'number' ? Number(value) : type === 'time' ? value.slice(0, 5) : value]]
+      return [[key, type === 'number' ? Number(value) : value]]
     }))
     run(async () => {
       if (generate) {
@@ -141,7 +146,7 @@ export default function PopupSlotManager({ popId, refresh = 0, onBusyChange }) {
           const history = editor.type === 'edit' && hasSlotHistory(editor.values)
           return <label key={key}>{label}<input type={type} min={type === 'number' ? (key === 'capacity' && history ? Math.max(min, editor.values.reservedCount ?? 0) : min) : undefined}
             required={editor.type !== 'generate'} readOnly={editor.values.slotStatus === 'CANCELLED' || (history && key !== 'capacity')}
-            value={type === 'time' ? value.slice(0, 5) : value} disabled={busy}
+            value={value} disabled={busy}
             onChange={event => setEditor(previous => ({ ...previous, values: { ...previous.values, [key]: event.target.value } }))} /></label>
         })}
       </div>
@@ -154,12 +159,12 @@ export default function PopupSlotManager({ popId, refresh = 0, onBusyChange }) {
       : !slots ? <p role="status">회차를 불러오고 있어요.</p> : !slots.length ? <p>등록된 회차가 없습니다.</p>
       : <div className="pq-slot-agenda">
         {[...groups].map(([day, daySlots]) => <section className="pq-slot-day" key={day} aria-label={day + ' 회차'}>
-          <header><h4><time dateTime={day}>{day.replaceAll('-', '. ')}</time></h4><span>{daySlots.length}개 회차</span></header>
+          <header><h4>{day ? <time dateTime={day}>{day.replaceAll('-', '. ')}</time> : '날짜 확인 필요'}</h4><span>{daySlots.length}개 회차</span></header>
           <ul className="pq-slot-list">{daySlots.map(slot => (
             <li key={slot.timeSlotId} className="pq-slot-row">
               <div className="pq-slot-time">
                 <span>{slot.slotNum}회차</span>
-                <strong>{slot.startTime.slice(0, 5)}–{slot.endTime.slice(0, 5)}</strong>
+                <strong>{slot.startTime || '—'}–{slot.endTime || '—'}</strong>
               </div>
               <div className="pq-slot-capacity">
                 <span>예약 <strong>{slot.reservedCount}/{slot.capacity}명</strong></span>

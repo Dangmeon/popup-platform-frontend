@@ -8,7 +8,16 @@ import './AdminOrders.css'
 const statuses = { PENDING: '결제 대기', PAID: '결제 완료', CANCELLED: '주문 취소', EXPIRED: '기한 만료' }
 const orderSections = ['PENDING', 'PAID']
 const money = value => Number.isFinite(value) ? `${value.toLocaleString('ko-KR')}원` : '—'
-const date = value => value ? value.replace('T', ' ').slice(0, 19) : '—'
+function date(value) {
+  if (typeof value === 'string') return value.trim().replace('T', ' ').slice(0, 19) || '—'
+  if (!Array.isArray(value) || value.length < 5) return '—'
+
+  const [year, month, day, hour, minute, second = 0] = value
+  if (![year, month, day, hour, minute, second].every(Number.isInteger)) return '—'
+
+  const pad = number => String(number).padStart(2, '0')
+  return `${year}-${pad(month)}-${pad(day)} ${pad(hour)}:${pad(minute)}:${pad(second)}`
+}
 function ProductImage({ url, name }) {
   const [failed, setFailed] = useState(false)
   const imageUrl = toImageUrl(url)

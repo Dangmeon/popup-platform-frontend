@@ -174,7 +174,7 @@ function AdminWaitings() {
         [
           '상태',
           waitingStatuses[selectedWaiting.status] ||
-            selectedWaiting.status,
+            (typeof selectedWaiting.status === 'string' && selectedWaiting.status ? selectedWaiting.status : '확인 필요'),
         ],
         ['등록일시', formatDateTime(selectedWaiting.joinedAt)],
         ['호출일시', formatDateTime(selectedWaiting.calledAt)],
@@ -321,10 +321,10 @@ function AdminWaitings() {
                     <td>{formatDateTime(waiting.joinedAt)}</td>
                     <td>
                       <span
-                        className={`waiting-admin-status ${waiting.status.toLowerCase()}`}
+                        className={`waiting-admin-status ${typeof waiting.status === 'string' ? waiting.status.toLowerCase() : ''}`}
                       >
                         {waitingStatuses[waiting.status] ||
-                          waiting.status}
+                          (typeof waiting.status === 'string' && waiting.status ? waiting.status : '확인 필요')}
                       </span>
                     </td>
                     <td>
