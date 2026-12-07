@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { getPopups } from '../../api/admin/popupApi'
 import { createProduct, updateProduct, uploadProductImage } from '../../api/admin/productApi'
 import AdminSaleDatePicker from './AdminSaleDatePicker'
+import { serverDateTimeFields } from '../../utils/serverDateFields.js'
 
 // 초기 입력값
 function createInitialForm() {
@@ -26,11 +27,11 @@ function createInitialForm() {
 
 // 상품 등록·수정 입력값
 function editForm(product) {
-  const dateFields = (prefix, value) => ({
-    [prefix + 'Date']: value?.slice(0, 10) || '',
-    [prefix + 'Hour']: value?.slice(11, 13) || '00',
-    [prefix + 'Minute']: value?.slice(14, 16) || '00',
-  })
+  const dateFields = (prefix, value) => {
+    const { date, time } = serverDateTimeFields(value)
+    const [hour = '00', minute = '00'] = time ? time.split(':') : []
+    return { [prefix + 'Date']: date, [prefix + 'Hour']: hour, [prefix + 'Minute']: minute }
+  }
   return {
     ...createInitialForm(),
     popId: String(product.popId), productName: product.productName, category: product.category || '',
