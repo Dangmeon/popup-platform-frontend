@@ -11,11 +11,11 @@ export function useAsync(load, key, dataScope = key) {
 
   useEffect(() => {
     const controller = new AbortController()
-    loadRef.current(controller.signal)
-      .then((data) => {
+    async function loadData() {
+      try {
+        const data = await loadRef.current(controller.signal)
         if (!controller.signal.aborted) setState({ key, dataScope, data, error: null })
-      })
-      .catch((error) => {
+      } catch (error) {
         if (!controller.signal.aborted) {
           setState((previous) => ({
             key,
@@ -24,7 +24,9 @@ export function useAsync(load, key, dataScope = key) {
             error,
           }))
         }
-      })
+      }
+    }
+    loadData()
     return () => controller.abort()
   }, [key, dataScope])
 
