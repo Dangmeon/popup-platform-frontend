@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { useApp } from '../context/AppContext.jsx'
 import { updateMyInfo, deleteMyAccount } from '../api/authApi'
 import '../styles/AccountSettings.css'
@@ -30,7 +30,8 @@ function getApiError(err, fallback) {
 export default function AccountSettings() {
   const app = useApp()
   const user = app.currentUser
-  if (!user) return <div className="container empty-state">로그인이 필요합니다. <Link to="/login">로그인하기</Link></div>
+  // 로그아웃하거나 로그인하지 않은 상태면 안내 문구 없이 바로 로그인 화면으로 보낸다
+  if (!user) return <Navigate to="/login" replace />
   return <div className="container acc acc-refined">
     <header className="acc-heading"><span className="acc-eyebrow">ACCOUNT SETTINGS</span><h1>내 정보 보기</h1><p>나의 기본 정보를 확인하고 계정 설정을 변경하세요.</p></header>
     {!app.isAuthenticated && <p className="form-error" role="alert">데모 로그인 상태입니다. 정보를 저장하려면 서버 계정으로 로그인해 주세요.</p>}
@@ -126,7 +127,7 @@ function PasswordForm({ app }) {
     try {
       // PUT /api/members/me  { password }
       await updateMyInfo({ password: next })
-      app.showToast('비밀번호가 변경되었어요')
+      app.showToast('비밀번호가 변경되었습니다.')
       setNext(''); setConfirm('')
     } catch (err) {
       setError(getApiError(err, '비밀번호를 변경하지 못했습니다'))

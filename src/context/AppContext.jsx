@@ -71,7 +71,8 @@ export function AppProvider({ children }) {
 
   // 알림
   function showToast(msg) {
-    const id = crypto.randomUUID()
+    // http 주소(배포 서버)에서는 crypto.randomUUID 가 없어 에러가 나므로, 없으면 시간+난수로 대신한다
+    const id = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`
 
     setToasts((previous) => [...previous, { id, msg }])
 
