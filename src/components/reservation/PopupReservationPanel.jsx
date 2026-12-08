@@ -29,15 +29,15 @@ function message(error) {
 }
 
 // 예약 화면 UI
-export default function PopupReservationPanel({ popup, onCreateHold }) {
+export default function PopupReservationPanel({ popup, onCreateHold, activeHold }) {
   const app = useApp()
   const id = popup.popId ?? popup.id
   const real = /^\d+$/.test(String(id)) && Number.isSafeInteger(Number(id)) && Number(id)>0
   const scope = `${id}:${app.currentUser?.username || app.currentUser?.email || 'guest'}`
-  return <Panel key={scope} popup={popup} popId={real ? Number(id) : null} demo={!real} onCreateHold={onCreateHold} />
+  return <Panel key={scope} popup={popup} popId={real ? Number(id) : null} demo={!real} onCreateHold={onCreateHold} activeHold={activeHold} />
 }
 
-function Panel({ popup, popId, demo, onCreateHold }) {
+function Panel({ popup, popId, demo, onCreateHold, activeHold }) {
   const app = useApp()
   const [mode,setMode] = useState('reservation')
   const [people,setPeople] = useState(1)
@@ -49,7 +49,6 @@ function Panel({ popup, popId, demo, onCreateHold }) {
   const [retry,setRetry] = useState(0)
   const now = useNow()
   const [review,setReview] = useState(false)
-  const [reviewHold,setReviewHold] = useState(null)
   const [busy,setBusy] = useState(false)
   const [submitError,setSubmitError] = useState('')
   const [notice,setNotice] = useState('')
@@ -75,6 +74,14 @@ function Panel({ popup, popId, demo, onCreateHold }) {
   },[demo,popId,app.isAuthenticated,retry])
 
   const selected=slots.find(slot=>slot.timeSlotId===slotId && slot.slotDate===date)
+  const reviewHold = !demo && activeHold && String(activeHold.popId) === String(popId) ? activeHold : null
+  const otherHold = !demo && activeHold && !reviewHold ? activeHold : null
+  const reviewSlot = reviewHold ? {
+    timeSlotId: reviewHold.timeSlotId,
+    slotDate: reviewHold.date,
+    startTime: reviewHold.time,
+    endTime: reviewHold.endTime,
+  } : selected
   const reason=selected ? getSlotUnavailableReason(selected,people,now) : ''
   // 회차 마감 시 선택을 해제합니다(렌더 중 조정). 전송 중이거나 임시 예약 중에는 선택을 유지합니다.
   const selectionLost = !busy && reviewHold?.reservationStatus !== 'HOLD' && Boolean(slotId) && !loading && !error && (!selected || Boolean(reason))
@@ -94,19 +101,33 @@ function Panel({ popup, popId, demo, onCreateHold }) {
     try {
       if(typeof onCreateHold!=='function')throw new Error('예약을 진행하지 못했습니다.')
       const held=await onCreateHold({popId,timeSlotId:selected.timeSlotId,peopleCount:people,slotDate:selected.slotDate,startTime:selected.startTime,endTime:selected.endTime,reviewOnly:true})
-      if(alive.current && held?.reservationStatus==='HOLD'){setReviewHold({...held,slot:selected});setReview(true)}
+      if (alive.current && held?.reservationStatus === 'HOLD') setReview(true)
     } catch(err){if(alive.current)setSubmitError(message(err))}
     finally{lock.current=false;if(alive.current)setBusy(false)}
   }
 
   // 예약 확정 처리
   async function confirm() {
-    if(lock.current || (!selected && !reviewHold?.slot) || demo) return
+    if (lock.current || !reviewSlot || demo) return
     const latestReason=reviewHold?.reservationStatus==='HOLD' ? '' : getSlotUnavailableReason(selected,people,now)
     if(latestReason){setSubmitError(latestReason);return}
     if(typeof onCreateHold!=='function'){setSubmitError('현재 예약을 진행할 수 없습니다. 잠시 후 다시 시도해 주세요.');return}
     lock.current=true;setBusy(true);setSubmitError('')
-    try {await onCreateHold({popId,timeSlotId:reviewHold?.timeSlotId || selected.timeSlotId,peopleCount:reviewHold?.peopleCount || people,slotDate:reviewHold?.slot.slotDate || selected.slotDate,startTime:reviewHold?.slot.startTime || selected.startTime,endTime:reviewHold?.slot.endTime || selected.endTime,autoConfirm:true})}
+    try {
+      const result = await onCreateHold({
+        popId,
+        timeSlotId: reviewSlot.timeSlotId,
+        peopleCount: reviewHold?.peopleCount ?? people,
+        slotDate: reviewSlot.slotDate,
+        startTime: reviewSlot.startTime,
+        endTime: reviewSlot.endTime,
+        autoConfirm: true,
+      })
+      if (alive.current && result?.reservationStatus === 'EXPIRED') {
+        setReview(false)
+        setSubmitError('예약 확정 시간이 만료되었습니다. 회차를 다시 선택해 주세요.')
+      }
+    }
     catch(requestError){if(alive.current)setSubmitError(message(requestError))}
     finally {lock.current=false;if(alive.current)setBusy(false)}
   }
@@ -120,12 +141,14 @@ function Panel({ popup, popId, demo, onCreateHold }) {
         <ReservationCalendar selectedDate={date} onDateSelect={value=>{setDate(value);setSlotId(null);setNotice('')}} timeSlots={error ? [] : slots} peopleCount={people} now={now} loading={loading} disabled={busy || Boolean(reviewHold) || Boolean(error)} />
         <TimeSlotSelector selectedDate={date} selectedTimeSlotId={slotId} onTimeSelect={slot=>{setSlotId(slot.timeSlotId);setNotice('')}} timeSlots={slots} peopleCount={people} now={now} loading={loading} disabled={busy || Boolean(reviewHold) || Boolean(error)} />
         <div className="rp-people"><div><strong>예약 인원</strong><small>본인 포함 최대 3명</small></div><div><button type="button" aria-label="예약 인원 줄이기" disabled={people<=1||busy||Boolean(reviewHold)} onClick={()=>setPeople(v=>v-1)}>−</button><span>{people}</span><button type="button" aria-label="예약 인원 늘리기" disabled={people>=3||busy||Boolean(reviewHold)} onClick={()=>setPeople(v=>v+1)}>+</button></div></div>
-        {reviewHold && !review && <p className="rp-message">진행 중인 임시 예약이 있습니다. 예약하기를 눌러 확정을 완료해 주세요.</p>}
+        {otherHold && <p className="rp-message">다른 팝업에 진행 중인 예약이 있습니다.{' '}
+          {otherHold.popId != null && <Link to={`/popups/${otherHold.popId}`}>기존 예약 이어하기</Link>}
+        </p>}
         {notice && <p className="rp-message" role="status">{notice}</p>}
         {!review && submitError && <p className="rp-error" role="alert">{submitError}</p>}
-        <button className="rp-primary rp-full" type="button" disabled={busy || (!reviewHold && (!selected||Boolean(reason)||Boolean(error)||loading))} onClick={prepareReview}>{selected ? `${selected.slotDate.slice(5).replace('-','/')} ${selected.startTime} · ${people}명 ${demo?'선택 확인':'예약하기'}` : '날짜와 회차를 선택해 주세요'}</button>
+        <button className="rp-primary rp-full" type="button" disabled={busy || Boolean(otherHold) || (!reviewHold && (!selected||Boolean(reason)||Boolean(error)||loading))} onClick={prepareReview}>{reviewHold ? '기존 예약 이어하기' : selected ? `${selected.slotDate.slice(5).replace('-','/')} ${selected.startTime} · ${people}명 ${demo?'선택 확인':'예약하기'}` : '날짜와 회차를 선택해 주세요'}</button>
       </>}
-      {review && (reviewHold?.slot || selected) && <ReservationReviewModal title={popup.title} slot={reviewHold?.slot || selected} peopleCount={reviewHold?.peopleCount || people} expiresAt={reviewHold?.expiresAt} demo={demo} busy={busy} error={submitError} onClose={()=>{if(!busy)setReview(false)}} onConfirm={confirm} />}
+      {review && reviewSlot && <ReservationReviewModal title={popup.title} slot={reviewSlot} peopleCount={reviewHold?.peopleCount ?? people} expiresAt={reviewHold?.expiresAt} demo={demo} busy={busy} error={submitError} onClose={()=>{if(!busy)setReview(false)}} onConfirm={confirm} />}
     </>}
   </div>
 }

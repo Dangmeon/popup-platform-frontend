@@ -31,6 +31,9 @@
 .bpd-gallery.is-double .bpd-gallery-sub { grid-row: 1 / span 2; }
 .bpd-gallery.is-single { grid-template-columns: 1fr; grid-template-rows: 1fr; }
 .bpd-gallery.is-single .bpd-gallery-main { grid-row: auto; }
+/* 가로 배너는 원본 비율 그대로 표시 (잘림 없음) */
+.bpd-gallery.is-banner { height: auto; }
+.bpd-gallery.is-banner img { height: auto; }
 .bpd-gallery-empty {
   height: 280px; display: flex; align-items: center; justify-content: center;
   border-radius: 20px; background: var(--bg-soft); color: var(--text-sub);
@@ -79,6 +82,10 @@
 .bpd-desc {
   margin: 0 auto; max-width: 560px;
   color: var(--text-sub); line-height: 1.8; font-size: 15px; word-break: keep-all;
+}
+.bpd-poster {
+  display: block; width: 100%; max-width: 420px; height: auto;
+  margin: 28px auto 0; border-radius: 20px;
 }
 .bpd-notice {
   margin-top: 32px; padding: 24px 28px; border-radius: 20px;

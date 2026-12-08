@@ -69,14 +69,28 @@ export async function deleteMyAccount() {
   await axiosInstance.delete('/api/members/me')
 }
 
+// 비밀번호 재설정 인증 코드 발송
+export async function sendPasswordCodeRequest({ email, name }) {
+  const response = await axiosInstance.post(
+      '/api/auth/password/code',
+      {
+        email: email.trim(),
+        name: name.trim(),
+      }
+  )
+
+  return response.data
+}
+
 // 비밀번호 재설정
-export async function resetPasswordRequest({ email, name }) {
+export async function resetPasswordRequest({ email, code, newPassword }) {
   const response = await axiosInstance.put(
-    '/api/auth/password/reset',
-    {
-      email: email.trim(),
-      name: name.trim(),
-    }
+      '/api/auth/password/reset',
+      {
+        email: email.trim(),
+        code: code.trim(),
+        newPassword,
+      }
   )
 
   return response.data

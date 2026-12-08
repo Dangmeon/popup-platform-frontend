@@ -21,7 +21,12 @@ const saleStatuses = {
 
 // 금액 표시
 function formatPrice(value) {
-  return `${value.toLocaleString('ko-KR')}원`
+  return Number.isFinite(value) ? `${value.toLocaleString('ko-KR')}원` : '—'
+}
+
+function saleStatusLabel(status) {
+  if (typeof status !== 'string' || !status.trim()) return '확인 필요'
+  return Object.hasOwn(saleStatuses, status) ? saleStatuses[status] : status
 }
 
 // 날짜 표시
@@ -208,8 +213,7 @@ function AdminProducts() {
         ['회원 누적 구매 제한', selectedProduct.maxQty == null ? '제한 없음' : `${selectedProduct.maxQty}개`],
         [
           '판매 상태',
-          saleStatuses[selectedProduct.saleStatus] ||
-            selectedProduct.saleStatus,
+          saleStatusLabel(selectedProduct.saleStatus),
         ],
         ['판매 시작일시', formatDateTime(selectedProduct.saleStart)],
         ['판매 종료일시', formatDateTime(selectedProduct.saleEnd)],
@@ -371,10 +375,9 @@ function AdminProducts() {
                     </td>
                     <td>
                       <span
-                        className={`product-admin-status ${product.saleStatus.toLowerCase()}`}
+                        className={`product-admin-status ${typeof product.saleStatus === 'string' ? product.saleStatus.toLowerCase() : ''}`}
                       >
-                        {saleStatuses[product.saleStatus] ||
-                          product.saleStatus}
+                        {saleStatusLabel(product.saleStatus)}
                       </span>
                     </td>
                     <td>

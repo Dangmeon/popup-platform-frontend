@@ -6,6 +6,7 @@ import { getSlotUnavailableReason } from '../utils/reservationAvailability'
 import { useAsync } from '../hooks/useAsync.js'
 import './ReservationPage.css'
 import './ReservationEdit.css'
+import { useRealtimeTopics } from '../hooks/useRealtimeTopics.js'
 
 // 요청 오류 안내
 function getErrorMessage(error) {
@@ -60,20 +61,22 @@ function ReservationEdit({
   }, [])
 
   // 팝업 회차 조회 (실패해도 던지지 않고 메시지를 결과에 담는다)
-  const { data: slotResult, loading } = useAsync(async () => {
-    try {
-      const items = await getTimeSlots({
-        popId: reservation.popId,
-      })
+  const { data, error, loading, refreshing } = useAsync(
+    (signal) => getTimeSlots({ popId: reservation.popId, signal }),
+    `${reservation.popId}:${retryKey}`,
+    reservation.popId
+  )
+  const timeSlots = data ?? []
+  const loadError = error ? getErrorMessage(error) : ''
 
-      return { items, message: '' }
-    } catch (error) {
-      return { items: [], message: getErrorMessage(error) }
-    }
-  }, `${reservation.popId}:${retryKey}`)
-
-  const timeSlots = slotResult?.items ?? []
-  const loadError = slotResult?.message ?? ''
+  // 예약 변경 화면 회차 잔여석 실시간 구독
+  useRealtimeTopics(
+      timeSlots.map(
+          slot => `/topic/timeSlot/${slot.timeSlotId}`
+      ),
+      Boolean(reservation.popId) && isConfirmed,
+      () => setRetryKey(previous => previous + 1)
+  )
 
   // 기존 회차의 확보 인원 반영
   const selectableSlots = timeSlots.map((slot) => {
@@ -127,6 +130,7 @@ function ReservationEdit({
       isBusy ||
       saveLock.current ||
       loading ||
+      refreshing ||
       loadError ||
       !isConfirmed ||
       unchanged ||
@@ -323,6 +327,7 @@ function ReservationEdit({
             disabled={
               isBusy ||
               loading ||
+              refreshing ||
               Boolean(loadError) ||
               !isConfirmed ||
               unchanged ||

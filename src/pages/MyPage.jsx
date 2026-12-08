@@ -3,10 +3,9 @@ import { Link } from 'react-router-dom'
 import { useRealtimeTopics } from '../hooks/useRealtimeTopics.js'
 import { useApp } from '../context/AppContext.jsx'
 import PopqIcon from '../components/common/PopqIcon.jsx'
-import { getMyReservations } from '../api/mypageApi'
-import { createWaitingPoll, cancelWaiting } from '../api/waitingApi'
+import { getMyReservations, getMyWaitings } from '../api/mypageApi'
+import { cancelWaiting } from '../api/waitingApi'
 import { getPopups } from '../api/popupApi'
-import { loadWaitingIds } from '../utils/waitingStore'
 import '../styles/MyActivities.css'
 
 // 실제 내역만 표시하며, 조회 실패를 빈 목록으로 바꾸지 않습니다.
@@ -78,20 +77,17 @@ function ActivityPage({ owner }) {
   useEffect(() => {
     if (!owner) return
     let active=true, running=false, timer, queued=false
-    const pollWaiting = createWaitingPoll(owner)
     async function refresh() {
       if (!active || document.hidden) return
       if (running || cancelLock.current) { queued=true; return }
       clearTimeout(timer); running=true; queued=false
       const version=mutationVersion.current
       try {
-        const results=await Promise.allSettled(loadWaitingIds(owner).map(pollWaiting))
+        const rows=await getMyWaitings()
         if (!active || version!==mutationVersion.current) return
-        const rows=results.filter(result=>result.status==='fulfilled').map(result=>result.value).filter(row=>row!==null)
         if (rows.some(row=>!Number.isSafeInteger(row?.waitingId)||typeof row?.status!=='string')) throw new Error('Invalid response')
         setWaitings(rows.filter(row=>['WAITING','CALLED'].includes(row.status)))
-        const failure=results.find(result=>result.status==='rejected')
-        setErrors(previous=>({...previous,waitings:failure?errorMessage(failure.reason):''}))
+        setErrors(previous=>({...previous,waitings:''}))
       } catch(error) { if(active)setErrors(previous=>({...previous,waitings:errorMessage(error)})) }
       finally {running=false;if(active){setLoading(previous=>({...previous,waitings:false}));timer=setTimeout(refresh,queued?100:5000)}}
     }
