@@ -35,7 +35,7 @@ function validateDate(value) {
 }
 
 // 팝업 회차 목록 조회
-export async function getTimeSlots({ popId, date } = {}) {
+export async function getTimeSlots({ popId, date, signal } = {}) {
   validateServerAddress()
   validateId(popId, '팝업 ID')
 
@@ -48,7 +48,7 @@ export async function getTimeSlots({ popId, date } = {}) {
 
   const response = await axiosInstance.get(
     `/api/popups/${popId}/slots`,
-    { params }
+    { params, signal }
   )
 
   if (!Array.isArray(response.data)) {

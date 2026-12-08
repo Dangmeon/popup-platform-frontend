@@ -61,20 +61,13 @@ function ReservationEdit({
   }, [])
 
   // 팝업 회차 조회 (실패해도 던지지 않고 메시지를 결과에 담는다)
-  const { data: slotResult, loading } = useAsync(async () => {
-    try {
-      const items = await getTimeSlots({
-        popId: reservation.popId,
-      })
-
-      return { items, message: '' }
-    } catch (error) {
-      return { items: [], message: getErrorMessage(error) }
-    }
-  }, `${reservation.popId}:${retryKey}`)
-
-  const timeSlots = slotResult?.items ?? []
-  const loadError = slotResult?.message ?? ''
+  const { data, error, loading, refreshing } = useAsync(
+    (signal) => getTimeSlots({ popId: reservation.popId, signal }),
+    `${reservation.popId}:${retryKey}`,
+    reservation.popId
+  )
+  const timeSlots = data ?? []
+  const loadError = error ? getErrorMessage(error) : ''
 
   // 예약 변경 화면 회차 잔여석 실시간 구독
   useRealtimeTopics(
@@ -137,6 +130,7 @@ function ReservationEdit({
       isBusy ||
       saveLock.current ||
       loading ||
+      refreshing ||
       loadError ||
       !isConfirmed ||
       unchanged ||
@@ -333,6 +327,7 @@ function ReservationEdit({
             disabled={
               isBusy ||
               loading ||
+              refreshing ||
               Boolean(loadError) ||
               !isConfirmed ||
               unchanged ||
