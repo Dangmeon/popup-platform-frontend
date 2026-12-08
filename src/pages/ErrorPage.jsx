@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom'
 import '../styles/ErrorPage.css'
 
 export default function ErrorPage(){
@@ -9,7 +8,8 @@ export default function ErrorPage(){
       <p className="card-sub">일시적인 오류예요. 새로고침하거나 잠시 후 다시 시도해주세요.</p>
       <div style={{ display:'flex', gap:10, justifyContent:'center', marginTop:20 }}>
         <button className="btn btn-outline" onClick={()=>window.location.reload()}>새로고침</button>
-        <Link to="/" className="btn btn-primary">홈으로 돌아가기</Link>
+        {/* 페이지를 새로 불러와야 ErrorBoundary의 오류 상태가 풀려서 Link 대신 a 태그를 쓴다 */}
+        <a href="/" className="btn btn-primary">홈으로 돌아가기</a>
       </div>
     </div>
   )

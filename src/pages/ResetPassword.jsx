@@ -249,7 +249,7 @@ export default function ResetPassword() {
                     <h2 style={titleStyle}>비밀번호 재설정 완료</h2>
 
                     <p style={{ color: '#465235', fontWeight: 700 }}>
-                        비밀번호가 정상적으로 변경되었습니다.
+                        비밀번호가 변경되었습니다.
                     </p>
 
                     <p style={descriptionStyle}>
