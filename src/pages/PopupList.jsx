@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import PopupCard from '../components/common/PopupCard.jsx'
+import PopupFavoriteButton from '../components/common/PopupFavoriteButton.jsx'
 import { usePopups } from '../hooks/usePopups'
 import { getPopupStage } from '../utils/popupLifecycle.js'
 
@@ -232,8 +233,11 @@ export default function PopupList() {
         </div>
       ) : (
         <div className="grid-4">
-          {matches.map((p) => (
-            <PopupCard key={p.id} popup={p} />
+          {matches.map((popup) => (
+            <div key={popup.id} className="pq-favorite-card">
+              <PopupCard popup={popup} />
+              {popup.opStatus !== 'PAUSED' && <PopupFavoriteButton popup={popup} />}
+            </div>
           ))}
         </div>
       )}
