@@ -107,6 +107,16 @@ function getSignupError(error) {
   return '회원가입에 실패했습니다. 입력 내용을 확인해 주세요.'
 }
 
+// 연락처 자동 하이픈: 숫자만 남기고 010-1234-5678 모양으로 맞춘다
+function formatPhone(value) {
+  const digits = value.replace(/\D/g, '').slice(0, 11)
+
+  if (digits.length <= 3) return digits
+  if (digits.length <= 7) return `${digits.slice(0, 3)}-${digits.slice(3)}`
+
+  return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`
+}
+
 export default function Signup() {
   const app = useApp()
   const nav = useNavigate()
@@ -164,11 +174,24 @@ export default function Signup() {
 
     try {
       await signupRequest(form)
-
-      app.showToast('회원가입이 완료되었어요. 로그인해주세요')
-      nav('/login')
     } catch (requestError) {
       setError(getSignupError(requestError))
+      setLoading(false)
+      return
+    }
+
+    // 가입 성공 후 같은 이메일·비밀번호로 바로 로그인
+    try {
+      await app.loginWithApi({
+        username: form.email.trim(),
+        password: form.password,
+      })
+
+      nav('/')
+    } catch {
+      // 가입은 됐지만 자동 로그인에 실패한 경우에는 로그인 화면으로 보냄
+      app.showToast('회원가입이 완료되었어요. 로그인해주세요')
+      nav('/login')
     } finally {
       setLoading(false)
     }
@@ -244,8 +267,10 @@ export default function Signup() {
               <input
                   id="signup-phone"
                   type="tel"
+                  inputMode="numeric"
+                  maxLength={13}
                   value={form.phone}
-                  onChange={event => update('phone', event.target.value)}
+                  onChange={event => update('phone', formatPhone(event.target.value))}
                   placeholder="010-1234-5678"
                   autoComplete="tel"
                   disabled={loading}
