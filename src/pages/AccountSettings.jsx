@@ -14,6 +14,16 @@ import '../styles/AccountRefine.css'
 // ─────────────────────────────────────────────
 
 
+// 연락처 자동 하이픈: 숫자만 남기고 010-1234-5678 모양으로 맞춘다
+function formatPhone(value) {
+  const digits = String(value ?? '').replace(/\D/g, '').slice(0, 11)
+
+  if (digits.length <= 3) return digits
+  if (digits.length <= 7) return `${digits.slice(0, 3)}-${digits.slice(3)}`
+
+  return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`
+}
+
 // 서버 오류 문구
 function getApiError(err, fallback) {
   if (!err.response) {
@@ -32,13 +42,15 @@ export default function AccountSettings() {
   const user = app.currentUser
   // 로그아웃하거나 로그인하지 않은 상태면 안내 문구 없이 바로 로그인 화면으로 보낸다
   if (!user) return <Navigate to="/login" replace />
+  // 형제 요소의 key가 겹치면 화면이 복제될 수 있어 용도별로 다르게 만든다
+  const userKey = user.username || user.email
   return <div className="container acc acc-refined">
     <header className="acc-heading"><span className="acc-eyebrow">ACCOUNT SETTINGS</span><h1>내 정보 보기</h1><p>나의 기본 정보를 확인하고 계정 설정을 변경하세요.</p></header>
     {!app.isAuthenticated && <p className="form-error" role="alert">데모 로그인 상태입니다. 정보를 저장하려면 서버 계정으로 로그인해 주세요.</p>}
-    <div className="acc-settings-card" key={user.username || user.email}>
+    <div className="acc-settings-card" key={`${userKey}-profile`}>
       <section className="acc-section" aria-label="기본 정보"><ProfileForm app={app} user={user} /></section>
     </div>
-    <details className="acc-departure" key={user.username || user.email}>
+    <details className="acc-departure" key={`${userKey}-password`}>
       <summary>비밀번호 변경</summary>
       <div className="acc-settings-card acc-section">
         <PasswordForm app={app} />
@@ -52,7 +64,7 @@ export default function AccountSettings() {
 /* ───────── 1. 내 정보 수정 ───────── */
 function ProfileForm({ app, user }) {
   const [name, setName] = useState(user.name ?? '')
-  const [phone, setPhone] = useState(user.phone ?? '')
+  const [phone, setPhone] = useState(formatPhone(user.phone))
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -95,7 +107,7 @@ function ProfileForm({ app, user }) {
       </div>
       <div className="form-group">
         <label htmlFor="account-phone">휴대폰 번호</label>
-        <input id="account-phone" type="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="010-1234-5678" />
+        <input id="account-phone" type="tel" inputMode="numeric" maxLength={13} autoComplete="tel" value={phone} onChange={e => setPhone(formatPhone(e.target.value))} placeholder="010-1234-5678" />
       </div>
       {error && <div className="form-error" role="alert">{error}</div>}
       <button className="btn btn-primary btn-block acc-submit" type="submit" disabled={loading}>
