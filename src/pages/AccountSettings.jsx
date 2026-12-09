@@ -14,6 +14,16 @@ import '../styles/AccountRefine.css'
 // ─────────────────────────────────────────────
 
 
+// 연락처 자동 하이픈: 숫자만 남기고 010-1234-5678 모양으로 맞춘다
+function formatPhone(value) {
+  const digits = String(value ?? '').replace(/\D/g, '').slice(0, 11)
+
+  if (digits.length <= 3) return digits
+  if (digits.length <= 7) return `${digits.slice(0, 3)}-${digits.slice(3)}`
+
+  return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`
+}
+
 // 서버 오류 문구
 function getApiError(err, fallback) {
   if (!err.response) {
@@ -54,7 +64,7 @@ export default function AccountSettings() {
 /* ───────── 1. 내 정보 수정 ───────── */
 function ProfileForm({ app, user }) {
   const [name, setName] = useState(user.name ?? '')
-  const [phone, setPhone] = useState(user.phone ?? '')
+  const [phone, setPhone] = useState(formatPhone(user.phone))
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -97,7 +107,7 @@ function ProfileForm({ app, user }) {
       </div>
       <div className="form-group">
         <label htmlFor="account-phone">휴대폰 번호</label>
-        <input id="account-phone" type="tel" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="010-1234-5678" />
+        <input id="account-phone" type="tel" inputMode="numeric" maxLength={13} autoComplete="tel" value={phone} onChange={e => setPhone(formatPhone(e.target.value))} placeholder="010-1234-5678" />
       </div>
       {error && <div className="form-error" role="alert">{error}</div>}
       <button className="btn btn-primary btn-block acc-submit" type="submit" disabled={loading}>
